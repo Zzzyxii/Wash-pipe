@@ -1,0 +1,120 @@
+{
+  "exp3a_stability_monotonicity_eval_filtering": [
+    {
+      "benchmark": "DocVQA_stable_monotonic",
+      "mean_scores_by_scale": [
+        42.1,
+        51.23,
+        58.5,
+        67.3
+      ],
+      "mean_seed_std": 0.28,
+      "spearman_monotonicity": 1.0,
+      "scale_gain": 25.2,
+      "kept": true,
+      "reject_reasons": []
+    },
+    {
+      "benchmark": "MMStar_stable_monotonic",
+      "mean_scores_by_scale": [
+        35.03,
+        43.23,
+        49.83,
+        56.1
+      ],
+      "mean_seed_std": 0.28,
+      "spearman_monotonicity": 1.0,
+      "scale_gain": 21.07,
+      "kept": true,
+      "reject_reasons": []
+    },
+    {
+      "benchmark": "NoisyTinyBench_high_variance",
+      "mean_scores_by_scale": [
+        43.57,
+        49.5,
+        53.0,
+        58.0
+      ],
+      "mean_seed_std": 7.93,
+      "spearman_monotonicity": 1.0,
+      "scale_gain": 14.43,
+      "kept": false,
+      "reject_reasons": [
+        "高种子方差(std=7.93%)"
+      ]
+    },
+    {
+      "benchmark": "BrokenBench_non_monotonic",
+      "mean_scores_by_scale": [
+        52.03,
+        55.1,
+        51.2,
+        50.43
+      ],
+      "mean_seed_std": 0.25,
+      "spearman_monotonicity": -0.8,
+      "scale_gain": -1.6,
+      "kept": false,
+      "reject_reasons": [
+        "非单调(rho=-0.80)",
+        "过早饱和/无区分度(gain=-1.60%)"
+      ]
+    },
+    {
+      "benchmark": "SaturatedBench_no_headroom",
+      "mean_scores_by_scale": [
+        97.83,
+        98.03,
+        98.0,
+        98.1
+      ],
+      "mean_seed_std": 0.12,
+      "spearman_monotonicity": 0.8,
+      "scale_gain": 0.27,
+      "kept": false,
+      "reject_reasons": [
+        "非单调(rho=0.80)",
+        "过早饱和/无区分度(gain=0.27%)"
+      ]
+    }
+  ],
+  "exp3b_mini_filtering_vs_mixing_control": {
+    "disclaimer": "微型玩具模型（60步）机制对照，用于直观演示跨任务配比对泛化的影响，不能直接等同于 8B VLM 预训练绝对分差。",
+    "results": {
+      "aggressive_filter_caption_only": {
+        "mix_ratios_cap_ins_txt": [
+          1.0,
+          0.0,
+          0.0
+        ],
+        "val_loss_caption": 4.3007,
+        "val_loss_instruction": 5.4585,
+        "val_loss_text": 5.1963,
+        "macro_avg_val_loss": 4.9852
+      },
+      "caption_heavy_75_15_10": {
+        "mix_ratios_cap_ins_txt": [
+          0.75,
+          0.15,
+          0.1
+        ],
+        "val_loss_caption": 2.7643,
+        "val_loss_instruction": 1.9532,
+        "val_loss_text": 2.4789,
+        "macro_avg_val_loss": 2.3988
+      },
+      "instruction_balanced_25_50_25": {
+        "mix_ratios_cap_ins_txt": [
+          0.25,
+          0.5,
+          0.25
+        ],
+        "val_loss_caption": 2.527,
+        "val_loss_instruction": 1.575,
+        "val_loss_text": 2.1342,
+        "macro_avg_val_loss": 2.0788
+      }
+    }
+  }
+}

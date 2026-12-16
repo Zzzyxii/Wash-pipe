@@ -1,0 +1,3 @@
+{"messages": [{"role": "user", "content": "<image>\nWhat is the color of the image? Reply with one color word."}, {"role": "assistant", "content": "red"}], "images": ["images/red.png"]}
+{"messages": [{"role": "user", "content": "<image>\nWhat is the color of the image? Reply with one color word."}, {"role": "assistant", "content": "blue"}], "images": ["images/blue.png"]}
+{"messages": [{"role": "user", "content": "<image>\nHow many black circles are there? Reply with one number."}, {"role": "assistant", "content": "2"}], "images": ["images/circles.png"]}

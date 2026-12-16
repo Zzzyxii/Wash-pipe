@@ -1,0 +1,18 @@
+{
+  "input": "\u5de5\u7a0b\u6848\u4f8b\\DataFlow\\\u56fe\u6587\u7ed3\u679c\\missing_input.jsonl",
+  "serving": "fixed response red, for row alignment only",
+  "unguarded": {
+    "compile_passed": true,
+    "runtime_error": "Length of values (1) does not match length of index (2)"
+  },
+  "guarded": {
+    "compile_passed": true,
+    "input_rows": 2,
+    "retained_ids": [
+      "red"
+    ],
+    "filtered_ids": [
+      "missing"
+    ]
+  }
+}

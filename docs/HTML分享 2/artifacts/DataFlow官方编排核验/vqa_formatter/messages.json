@@ -1,0 +1,32 @@
+[
+  {
+    "messages": [
+      {
+        "role": "user",
+        "content": "<image>What is the color of the image? Reply with one color word."
+      },
+      {
+        "role": "assistant",
+        "content": "red"
+      }
+    ],
+    "images": [
+      "D:\\300-Research\\DataFlow\\artifacts\\DataFlow官方编排核验\\vqa_formatter\\red.png"
+    ]
+  },
+  {
+    "messages": [
+      {
+        "role": "user",
+        "content": "<image>What is the color of the image? Reply with one color word."
+      },
+      {
+        "role": "assistant",
+        "content": "red"
+      }
+    ],
+    "images": [
+      "D:\\300-Research\\DataFlow\\artifacts\\DataFlow官方编排核验\\vqa_formatter\\missing.png"
+    ]
+  }
+]

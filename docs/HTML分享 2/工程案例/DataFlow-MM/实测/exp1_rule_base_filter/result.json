@@ -1,0 +1,59 @@
+{
+  "counts": {
+    "正确保留": 1,
+    "正确剔除": 3,
+    "误杀": 1,
+    "漏筛": 2
+  },
+  "review": [
+    {
+      "id": "good_en_normal",
+      "expected_keep": true,
+      "actual_keep": true,
+      "verdict": "正确保留",
+      "note": "正常英文图文问答与合法图片"
+    },
+    {
+      "id": "good_drop_watermark",
+      "expected_keep": false,
+      "actual_keep": false,
+      "verdict": "正确剔除",
+      "note": "含水印禁用词，应被规则剔除"
+    },
+    {
+      "id": "good_drop_tiny_8x8",
+      "expected_keep": false,
+      "actual_keep": false,
+      "verdict": "正确剔除",
+      "note": "8x8 像素低于默认最小宽高 16x16，应被剔除"
+    },
+    {
+      "id": "good_drop_lfs_corrupt_png",
+      "expected_keep": false,
+      "actual_keep": false,
+      "verdict": "正确剔除",
+      "note": "上游 OpenDCAI/dataflow-demo-image 的 132B LFS 指针假图，无法解码应被剔除"
+    },
+    {
+      "id": "bad_false_drop_zh_no_space",
+      "expected_keep": true,
+      "actual_keep": false,
+      "verdict": "误杀",
+      "note": "Bad Case 误杀探测：连续中文无空格导致 mean_word_length > 20 被误删"
+    },
+    {
+      "id": "bad_leak_mismatched_pizza",
+      "expected_keep": false,
+      "actual_keep": true,
+      "verdict": "漏筛",
+      "note": "Bad Case 漏筛：图是公交车却答披萨，规则算子不看图文语义会放行"
+    },
+    {
+      "id": "bad_leak_short_ok_with_q",
+      "expected_keep": false,
+      "actual_keep": true,
+      "verdict": "漏筛",
+      "note": "Bad Case 漏筛：答案仅 'OK.' 但与问题拼接后均值词长达标，未被拦住"
+    }
+  ]
+}

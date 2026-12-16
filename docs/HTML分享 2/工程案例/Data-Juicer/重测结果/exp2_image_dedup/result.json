@@ -1,0 +1,68 @@
+{
+  "transform_counts": {
+    "正确保留": 2,
+    "正确剔除": 2,
+    "漏筛": 3
+  },
+  "transform_review": [
+    {
+      "id": "cat_orig",
+      "phash": "f030474e4a5b79f9",
+      "expected_keep": true,
+      "actual_keep": true,
+      "verdict": "正确保留"
+    },
+    {
+      "id": "cat_recompressed_q30",
+      "phash": "f030474e4a5b79f9",
+      "expected_keep": false,
+      "actual_keep": false,
+      "verdict": "正确剔除"
+    },
+    {
+      "id": "cat_resized_png",
+      "phash": "f030474e4a5b79f9",
+      "expected_keep": false,
+      "actual_keep": false,
+      "verdict": "正确剔除"
+    },
+    {
+      "id": "cat_hflip_transform",
+      "phash": "a565131b1f0e6cee",
+      "expected_keep": false,
+      "actual_keep": true,
+      "verdict": "漏筛"
+    },
+    {
+      "id": "cat_rot90_transform",
+      "phash": "8143c3381fcf3df8",
+      "expected_keep": false,
+      "actual_keep": true,
+      "verdict": "漏筛"
+    },
+    {
+      "id": "lena_full",
+      "phash": "99c6562d7533a696",
+      "expected_keep": true,
+      "actual_keep": true,
+      "verdict": "正确保留"
+    },
+    {
+      "id": "lena_face_crop",
+      "phash": "8b940d9ebc68396f",
+      "expected_keep": false,
+      "actual_keep": true,
+      "verdict": "漏筛"
+    }
+  ],
+  "vqa_same_image_compare": {
+    "consider_text_false_kept": [
+      "bus_q1"
+    ],
+    "consider_text_true_kept": [
+      "bus_q1",
+      "bus_q2_diff_question"
+    ],
+    "note": "consider_text=False 会把同图第二道不同问题 bus_q2_diff_question 误杀；开启 consider_text=True 后精准保留两道不同题并剔除完全重复的 bus_q1_exact_dup！"
+  }
+}

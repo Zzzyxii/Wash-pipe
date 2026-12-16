@@ -1,0 +1,182 @@
+{
+  "used_webdataset_seed_shim": true,
+  "pool_sizes": {
+    "image_caption": 20,
+    "visual_instruction": 4,
+    "interleaved_doc": 12,
+    "text_only": 20
+  },
+  "deterministic_random_mix_longest_false": {
+    "total_yielded_out_of_56": 12,
+    "counts": {
+      "interleaved_doc": 3,
+      "visual_instruction": 4,
+      "text_only": 3,
+      "image_caption": 2
+    },
+    "note": "Bad Case：小池 visual_instruction(4条) 耗尽即触发 StopIteration 终止整个迭代器，其余池 >80% 样本被直接丢弃！"
+  },
+  "deterministic_random_mix_longest_true": {
+    "total_yielded_out_of_56": 56,
+    "first_10_instruction_ratio": 0.3,
+    "last_20_instruction_ratio": 0.0,
+    "note": "Bad Case：longest=True 虽然跑完全部 56 条，但后半段 instruction 占比静默跌至 0%，偏离目标配比。"
+  },
+  "weighted_resampled_shards_recipes": {
+    "caption_heavy": {
+      "target_weights": {
+        "image_caption": 0.7,
+        "visual_instruction": 0.1,
+        "interleaved_doc": 0.1,
+        "text_only": 0.1
+      },
+      "actual_ratios": {
+        "image_caption": 0.72,
+        "visual_instruction": 0.11,
+        "interleaved_doc": 0.105,
+        "text_only": 0.065
+      },
+      "pool_sizes": {
+        "image_caption": 20,
+        "visual_instruction": 4,
+        "interleaved_doc": 12,
+        "text_only": 20
+      },
+      "effective_epochs": {
+        "image_caption": 7.2,
+        "visual_instruction": 5.5,
+        "interleaved_doc": 1.75,
+        "text_only": 0.65
+      },
+      "max_epoch_warning": false
+    },
+    "instruction_heavy": {
+      "target_weights": {
+        "image_caption": 0.2,
+        "visual_instruction": 0.5,
+        "interleaved_doc": 0.15,
+        "text_only": 0.15
+      },
+      "actual_ratios": {
+        "image_caption": 0.22,
+        "visual_instruction": 0.5,
+        "interleaved_doc": 0.17,
+        "text_only": 0.11
+      },
+      "pool_sizes": {
+        "image_caption": 20,
+        "visual_instruction": 4,
+        "interleaved_doc": 12,
+        "text_only": 20
+      },
+      "effective_epochs": {
+        "image_caption": 2.2,
+        "visual_instruction": 25.0,
+        "interleaved_doc": 2.83,
+        "text_only": 1.1
+      },
+      "max_epoch_warning": true
+    },
+    "balanced": {
+      "target_weights": {
+        "image_caption": 0.25,
+        "visual_instruction": 0.25,
+        "interleaved_doc": 0.25,
+        "text_only": 0.25
+      },
+      "actual_ratios": {
+        "image_caption": 0.26,
+        "visual_instruction": 0.24,
+        "interleaved_doc": 0.275,
+        "text_only": 0.225
+      },
+      "pool_sizes": {
+        "image_caption": 20,
+        "visual_instruction": 4,
+        "interleaved_doc": 12,
+        "text_only": 20
+      },
+      "effective_epochs": {
+        "image_caption": 2.6,
+        "visual_instruction": 12.0,
+        "interleaved_doc": 4.58,
+        "text_only": 2.25
+      },
+      "max_epoch_warning": true
+    }
+  },
+  "dump_vs_reshuffle": {
+    "target_mix": {
+      "image_caption": 0.2,
+      "visual_instruction": 0.5,
+      "interleaved_doc": 0.15,
+      "text_only": 0.15
+    },
+    "dump_per_shard_tv_distance": [
+      0.6,
+      0.5,
+      0.35,
+      0.7
+    ],
+    "dump_max_tv": 0.7,
+    "dump_shard_dists": [
+      {
+        "image_caption": 0.8,
+        "visual_instruction": 0.2,
+        "interleaved_doc": 0.0,
+        "text_only": 0.0
+      },
+      {
+        "image_caption": 0.0,
+        "visual_instruction": 1.0,
+        "interleaved_doc": 0.0,
+        "text_only": 0.0
+      },
+      {
+        "image_caption": 0.0,
+        "visual_instruction": 0.8,
+        "interleaved_doc": 0.2,
+        "text_only": 0.0
+      },
+      {
+        "image_caption": 0.0,
+        "visual_instruction": 0.0,
+        "interleaved_doc": 0.4,
+        "text_only": 0.6
+      }
+    ],
+    "reshuffle_per_shard_tv_distance": [
+      0.08,
+      0.18,
+      0.05,
+      0.07
+    ],
+    "reshuffle_max_tv": 0.18,
+    "reshuffle_shard_dists": [
+      {
+        "image_caption": 0.2,
+        "visual_instruction": 0.42,
+        "interleaved_doc": 0.16,
+        "text_only": 0.22
+      },
+      {
+        "image_caption": 0.26,
+        "visual_instruction": 0.62,
+        "interleaved_doc": 0.1,
+        "text_only": 0.02
+      },
+      {
+        "image_caption": 0.2,
+        "visual_instruction": 0.46,
+        "interleaved_doc": 0.2,
+        "text_only": 0.14
+      },
+      {
+        "image_caption": 0.14,
+        "visual_instruction": 0.5,
+        "interleaved_doc": 0.14,
+        "text_only": 0.22
+      }
+    ]
+  }
+}

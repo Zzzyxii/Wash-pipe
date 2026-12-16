@@ -1,0 +1,43 @@
+2026-11-21 19:15:36.514 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/core_vision/'] trying to import PromptedVQAGenerator 
+2026-11-21 19:15:49.440 | INFO     | DataFlow:prompted_vqa_generator.py:run:50 - Running Prompted VQA Generator...
+2026-11-21 19:15:49.440 | INFO     | DataFlow:storage.py:read:632 - Reading data from D:\300-Research\DataFlow\工程案例\DataFlow\图文结果\input.jsonl with type dataframe
+2026-11-21 19:15:49.440 | INFO     | DataFlow:storage.py:read:636 - Reading remote dataset from D:\300-Research\DataFlow\工程案例\DataFlow\图文结果\input.jsonl with type dataframe
+2026-11-21 19:15:49.447 | INFO     | DataFlow:prompted_vqa_generator.py:run:53 - Loading, number of rows: 4
+2026-11-21 19:15:57.490 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to D:\300-Research\DataFlow\工程案例\DataFlow\图文结果\vision_step1.jsonl with type jsonl
+2026-11-21 19:15:57.492 | INFO     | DataFlow:prompted_vqa_generator.py:run:65 - Saving to D:\300-Research\DataFlow\工程案例\DataFlow\图文结果\vision_step1.jsonl
+2026-11-21 19:15:57.493 | INFO     | DataFlow:prompted_vqa_generator.py:run:66 - Prompted VQA Generator done
+2026-11-21 19:15:57.493 | INFO     | DataFlow:storage.py:read:632 - Reading data from D:\300-Research\DataFlow\工程案例\DataFlow\图文结果\vision_step1.jsonl with type dataframe
+[
+  {
+    "id": "red",
+    "expected": "red",
+    "actual": "Red",
+    "exact_match": false,
+    "normalized_match": true
+  },
+  {
+    "id": "blue",
+    "expected": "blue",
+    "actual": "Blue",
+    "exact_match": false,
+    "normalized_match": true
+  },
+  {
+    "id": "circles",
+    "expected": "2",
+    "actual": "1.",
+    "exact_match": false,
+    "normalized_match": false
+  },
+  {
+    "id": "blank",
+    "expected": "unknown",
+    "actual": "0.",
+    "exact_match": false,
+    "normalized_match": false
+  }
+]
+2026-11-21 19:15:57.506 | INFO     | DataFlow:prompted_vqa_generator.py:run:50 - Running Prompted VQA Generator...
+2026-11-21 19:15:57.507 | INFO     | DataFlow:storage.py:read:632 - Reading data from D:\300-Research\DataFlow\工程案例\DataFlow\图文结果\missing_input.jsonl with type dataframe
+2026-11-21 19:15:57.507 | INFO     | DataFlow:storage.py:read:636 - Reading remote dataset from D:\300-Research\DataFlow\工程案例\DataFlow\图文结果\missing_input.jsonl with type dataframe
+2026-11-21 19:15:57.514 | INFO     | DataFlow:prompted_vqa_generator.py:run:53 - Loading, number of rows: 2

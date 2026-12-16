@@ -1,0 +1,24 @@
+{
+  "aggregate": {
+    "total": 1,
+    "success": 1,
+    "correct": 0,
+    "missing": 0,
+    "failed": 1,
+    "accuracy": 0.0,
+    "passed": false
+  },
+  "cases": [
+    {
+      "case_name": "case_001",
+      "execution": "success",
+      "evaluation": "false",
+      "candidate_dir": "D:\\300-Research\\DataFlow\\工程案例\\Prep-Bench\\实测\\bad_omits_blue\\workflow\\case_001\\result",
+      "gt_dir": "D:\\300-Research\\DataFlow\\工程代码\\Prep-Bench\\src\\evaluate\\gt\\case_001",
+      "error_type": "VALUE_MISMATCH",
+      "error_message": "Mismatch in output_01.csv, col 'Total Cars Sold', key=('2018-10-01', 'A')"
+    }
+  ],
+  "summary_csv": "D:\\300-Research\\DataFlow\\工程案例\\Prep-Bench\\实测\\bad_omits_blue\\workflow\\evaluation\\case_001.summary.csv",
+  "summary_json": "D:\\300-Research\\DataFlow\\工程案例\\Prep-Bench\\实测\\bad_omits_blue\\workflow\\evaluation\\case_001.summary.json"
+}

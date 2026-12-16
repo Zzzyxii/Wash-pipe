@@ -1,0 +1,4 @@
+{"id": "red", "expected": "red", "actual": "Red", "exact_match": false, "normalized_match": true}
+{"id": "blue", "expected": "blue", "actual": "Blue", "exact_match": false, "normalized_match": true}
+{"id": "circles", "expected": "2", "actual": "1.", "exact_match": false, "normalized_match": false}
+{"id": "blank", "expected": "unknown", "actual": "0.", "exact_match": false, "normalized_match": false}

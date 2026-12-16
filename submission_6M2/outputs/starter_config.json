@@ -1,0 +1,8 @@
+{
+  "aesthetics_max": 58.2407,
+  "align_min": 0.2236,
+  "safety_whole_stddev_lt": 21.4397,
+  "wm_top_boundary_gt": 1.025,
+  "wm_bottom_boundary_gt": 1.9661,
+  "wm_bottom_dark_gt": 0.5818
+}

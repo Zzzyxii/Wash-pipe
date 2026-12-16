@@ -1,0 +1,3 @@
+{"min_width": 64, "min_height": 64, "any_or_all": "all", "input": 8, "retained": 4, "counts": {"正确保留": 2, "误杀": 2, "正确剔除": 2, "漏筛": 2}}
+{"min_width": 32, "min_height": 32, "any_or_all": "all", "input": 8, "retained": 6, "counts": {"正确保留": 4, "正确剔除": 2, "漏筛": 2}}
+{"min_width": 64, "min_height": 64, "any_or_all": "any", "input": 8, "retained": 6, "counts": {"正确保留": 3, "误杀": 1, "正确剔除": 1, "漏筛": 3}}

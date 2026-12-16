@@ -1,0 +1,7 @@
+# 由 src/filters.py 在 1000 条样本上自动标定生成，重跑会覆盖
+aesthetic_signal: clarity
+aesthetic_direction: gt
+aesthetic_max: 27.2475
+alignment_min: 0.5
+safety_bottom_band_dark_gt: 0.7333
+safety_top_stddev_lt: 21.368

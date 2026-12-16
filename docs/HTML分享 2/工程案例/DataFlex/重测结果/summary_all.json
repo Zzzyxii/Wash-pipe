@@ -1,0 +1,376 @@
+{
+  "exp1_loss_vs_delta": {
+    "per_sample": [
+      {
+        "idx": 0,
+        "group": "easy",
+        "source": "template",
+        "text": "Say yes. yes yes yes yes",
+        "loss_t0": 0.1342,
+        "loss_t1": 0.5066,
+        "delta_loss_t0_minus_t1": -0.3724
+      },
+      {
+        "idx": 1,
+        "group": "easy",
+        "source": "template",
+        "text": "Say yes. yes yes yes yes",
+        "loss_t0": 0.1342,
+        "loss_t1": 0.5066,
+        "delta_loss_t0_minus_t1": -0.3724
+      },
+      {
+        "idx": 2,
+        "group": "easy",
+        "source": "template",
+        "text": "Say yes. yes yes yes yes",
+        "loss_t0": 0.1342,
+        "loss_t1": 0.5066,
+        "delta_loss_t0_minus_t1": -0.3724
+      },
+      {
+        "idx": 3,
+        "group": "easy",
+        "source": "template",
+        "text": "Say yes. yes yes yes yes",
+        "loss_t0": 0.1342,
+        "loss_t1": 0.5066,
+        "delta_loss_t0_minus_t1": -0.3724
+      },
+      {
+        "idx": 4,
+        "group": "learnable_medium",
+        "source": "alpaca_en_demo[0]",
+        "instruction": "Describe a process of making crepes.",
+        "loss_t0": 9.5211,
+        "loss_t1": 1.1959,
+        "delta_loss_t0_minus_t1": 8.3252
+      },
+      {
+        "idx": 5,
+        "group": "learnable_medium",
+        "source": "alpaca_en_demo[1]",
+        "instruction": "Transform the following sentence using a synonym: The car sp",
+        "loss_t0": 10.7364,
+        "loss_t1": 1.739,
+        "delta_loss_t0_minus_t1": 8.9974
+      },
+      {
+        "idx": 6,
+        "group": "learnable_medium",
+        "source": "alpaca_en_demo[2]",
+        "instruction": "Make a persuasive argument to promote recycling.",
+        "loss_t0": 10.0405,
+        "loss_t1": 1.8911,
+        "delta_loss_t0_minus_t1": 8.1494
+      },
+      {
+        "idx": 7,
+        "group": "learnable_medium",
+        "source": "alpaca_en_demo[3]",
+        "instruction": "Invent a new word by combining two existing words.",
+        "loss_t0": 10.7307,
+        "loss_t1": 1.73,
+        "delta_loss_t0_minus_t1": 9.0007
+      },
+      {
+        "idx": 8,
+        "group": "mislabeled_noise",
+        "source": "alpaca_en_demo[4]+corrupted_labels",
+        "instruction": "Give an example of a job that a computer can do better than ",
+        "loss_t0": 11.3957,
+        "loss_t1": 6.501,
+        "delta_loss_t0_minus_t1": 4.8947
+      },
+      {
+        "idx": 9,
+        "group": "mislabeled_noise",
+        "source": "alpaca_en_demo[5]+corrupted_labels",
+        "instruction": "Given the parameters of a triangle, find out its perimeter.",
+        "loss_t0": 12.0029,
+        "loss_t1": 6.1264,
+        "delta_loss_t0_minus_t1": 5.8765
+      },
+      {
+        "idx": 10,
+        "group": "mislabeled_noise",
+        "source": "alpaca_en_demo[6]+corrupted_labels",
+        "instruction": "Create an effective 140 character twitter post",
+        "loss_t0": 12.4255,
+        "loss_t1": 7.6641,
+        "delta_loss_t0_minus_t1": 4.7614
+      },
+      {
+        "idx": 11,
+        "group": "mislabeled_noise",
+        "source": "alpaca_en_demo[7]+corrupted_labels",
+        "instruction": "Produce a list of the top 5 NHL players in 2021.",
+        "loss_t0": 8.0652,
+        "loss_t1": 5.1693,
+        "delta_loss_t0_minus_t1": 2.8958
+      }
+    ],
+    "loss_selector_high_selected": {
+      "indices": [
+        9,
+        10,
+        11,
+        8
+      ],
+      "groups": [
+        "mislabeled_noise",
+        "mislabeled_noise",
+        "mislabeled_noise",
+        "mislabeled_noise"
+      ]
+    },
+    "delta_loss_early_window_selected": {
+      "indices": [
+        4,
+        5,
+        7,
+        6
+      ],
+      "groups": [
+        "learnable_medium",
+        "learnable_medium",
+        "learnable_medium",
+        "learnable_medium"
+      ]
+    },
+    "delta_loss_late_window_selected": {
+      "indices": [
+        6,
+        9,
+        8,
+        0
+      ],
+      "groups": [
+        "learnable_medium",
+        "mislabeled_noise",
+        "mislabeled_noise",
+        "easy"
+      ]
+    },
+    "delta_step1_init_selected": [
+      6,
+      8,
+      1,
+      7
+    ],
+    "finding": "LossSelector(focus=high) 选中 4/4 条错标噪声（Bad Case：把脏标签当高价值难题）；DeltaLossSelector 排序中 4 条 learnable_medium 稳居前 4（delta=8.15~9.00 > 噪声 2.90~5.88），早期窗口（1/10）精准选中 4/4 条可学样本（Good Case），但中后期 sigmoid 滑动窗口（2/3）会向右滑离头部、落入 2/4 条次高噪声区（窗口边界 Bad Case）。"
+  },
+  "exp2_odm_mixer": {
+    "domains": [
+      "wiki_demo",
+      "c4_demo",
+      "alpaca_en_demo",
+      "alpaca_zh_demo"
+    ],
+    "good_clean_convergence_final_weights": {
+      "wiki_demo": 0.1266,
+      "c4_demo": 0.2305,
+      "alpaca_en_demo": 0.3399,
+      "alpaca_zh_demo": 0.303
+    },
+    "bad_noise_hijack_final_weights": {
+      "wiki_demo": 0.1236,
+      "c4_demo": 0.1236,
+      "alpaca_en_demo": 0.1306,
+      "alpaca_zh_demo": 0.6223
+    },
+    "good_trajectory": [
+      {
+        "step": 4,
+        "weights": {
+          "wiki_demo": 0.25,
+          "c4_demo": 0.25,
+          "alpaca_en_demo": 0.25,
+          "alpaca_zh_demo": 0.25
+        }
+      },
+      {
+        "step": 8,
+        "weights": {
+          "wiki_demo": 0.2092,
+          "c4_demo": 0.2092,
+          "alpaca_en_demo": 0.2133,
+          "alpaca_zh_demo": 0.3682
+        }
+      },
+      {
+        "step": 12,
+        "weights": {
+          "wiki_demo": 0.1717,
+          "c4_demo": 0.1737,
+          "alpaca_en_demo": 0.2293,
+          "alpaca_zh_demo": 0.4254
+        }
+      },
+      {
+        "step": 16,
+        "weights": {
+          "wiki_demo": 0.1488,
+          "c4_demo": 0.1647,
+          "alpaca_en_demo": 0.2957,
+          "alpaca_zh_demo": 0.3907
+        }
+      },
+      {
+        "step": 20,
+        "weights": {
+          "wiki_demo": 0.1339,
+          "c4_demo": 0.1938,
+          "alpaca_en_demo": 0.327,
+          "alpaca_zh_demo": 0.3452
+        }
+      },
+      {
+        "step": 24,
+        "weights": {
+          "wiki_demo": 0.1266,
+          "c4_demo": 0.2305,
+          "alpaca_en_demo": 0.3399,
+          "alpaca_zh_demo": 0.303
+        }
+      }
+    ],
+    "bad_trajectory": [
+      {
+        "step": 4,
+        "weights": {
+          "wiki_demo": 0.25,
+          "c4_demo": 0.25,
+          "alpaca_en_demo": 0.25,
+          "alpaca_zh_demo": 0.25
+        }
+      },
+      {
+        "step": 8,
+        "weights": {
+          "wiki_demo": 0.2092,
+          "c4_demo": 0.2092,
+          "alpaca_en_demo": 0.2092,
+          "alpaca_zh_demo": 0.3723
+        }
+      },
+      {
+        "step": 12,
+        "weights": {
+          "wiki_demo": 0.1721,
+          "c4_demo": 0.1721,
+          "alpaca_en_demo": 0.1721,
+          "alpaca_zh_demo": 0.4838
+        }
+      },
+      {
+        "step": 16,
+        "weights": {
+          "wiki_demo": 0.1499,
+          "c4_demo": 0.1499,
+          "alpaca_en_demo": 0.1499,
+          "alpaca_zh_demo": 0.5503
+        }
+      },
+      {
+        "step": 20,
+        "weights": {
+          "wiki_demo": 0.1348,
+          "c4_demo": 0.1348,
+          "alpaca_en_demo": 0.1348,
+          "alpaca_zh_demo": 0.5957
+        }
+      },
+      {
+        "step": 24,
+        "weights": {
+          "wiki_demo": 0.1236,
+          "c4_demo": 0.1236,
+          "alpaca_en_demo": 0.1306,
+          "alpaca_zh_demo": 0.6223
+        }
+      }
+    ],
+    "finding": "正常 4 域下权重随收敛平滑调整且保留探索下限（最终权重 {'wiki_demo': 0.1266, 'c4_demo': 0.2305, 'alpaca_en_demo': 0.3399, 'alpaca_zh_demo': 0.303}）；当第 4 域被乱码污染、Loss 恒定 8.5 时，ODMMixer 误将高 Loss 当作高奖励，把 62.2% 的配比权重分配给了垃圾域（Bad Case）。"
+  },
+  "exp3_tsds_selector": {
+    "pool_size": 10,
+    "duplicate_cluster_indices": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "diverse_unique_indices": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "good_selected_indices": [
+      6,
+      9,
+      8,
+      7
+    ],
+    "good_unique_topics_out_of_4": 4,
+    "bad_length_mismatch_error": "ValueError: 概率长度 2 与数据集长度 10 不一致！",
+    "bad_sparse_nonzero_error": "ValueError: Fewer non-zero entries in p than size"
+  },
+  "exp4_multimodal_deltaloss": {
+    "model": "SmolVLM-256M-Instruct (CPU)",
+    "samples": [
+      {
+        "id": "mmfinereason_0_geom",
+        "category": "official_mmfinereason_math",
+        "loss_with_image": 2.9014,
+        "loss_no_image": 3.0138,
+        "delta_score_noimg_minus_img": 0.1124,
+        "assigned_weight": 1.1447
+      },
+      {
+        "id": "mmfinereason_1_science",
+        "category": "official_mmfinereason_science",
+        "loss_with_image": 2.2864,
+        "loss_no_image": 2.6359,
+        "delta_score_noimg_minus_img": 0.3495,
+        "assigned_weight": 1.1447
+      },
+      {
+        "id": "visual_color_match",
+        "category": "strong_visual_dependency",
+        "loss_with_image": 8.6832,
+        "loss_no_image": 9.0559,
+        "delta_score_noimg_minus_img": 0.3727,
+        "assigned_weight": 1.1447
+      },
+      {
+        "id": "text_only_irrelevant_img",
+        "category": "visual_independent_control",
+        "loss_with_image": 5.7764,
+        "loss_no_image": 5.9532,
+        "delta_score_noimg_minus_img": 0.1767,
+        "assigned_weight": 1.1447
+      },
+      {
+        "id": "mismatched_label_noise",
+        "category": "bad_wrong_label_vs_image",
+        "loss_with_image": 11.667,
+        "loss_no_image": 9.0559,
+        "delta_score_noimg_minus_img": -2.611,
+        "assigned_weight": 0.4211
+      },
+      {
+        "id": "all_masked_labels",
+        "category": "bad_all_masked_labels",
+        "loss_with_image": null,
+        "loss_no_image": null,
+        "delta_score_noimg_minus_img": null,
+        "assigned_weight": 1.0
+      }
+    ],
+    "all_nan_crash_error": "RuntimeError: quantile() input tensor must be non-empty"
+  }
+}

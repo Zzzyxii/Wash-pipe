@@ -1,0 +1,3 @@
+{"id":"one","question":"1+1?","answer":"2","source_valid":true,"source_error":null}
+{"id":"two","question":"你好","answer":"你好！","source_valid":true,"source_error":null}
+{"id":"bad","question":"missing answer","answer":"","source_valid":false,"source_error":{"field":"answer","code":"empty_content","message":"Expected nonblank text","row":3}}

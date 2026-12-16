@@ -1,0 +1,26 @@
+{
+  "pool_size": 10,
+  "duplicate_cluster_indices": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "diverse_unique_indices": [
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "good_selected_indices": [
+    6,
+    9,
+    8,
+    7
+  ],
+  "good_unique_topics_out_of_4": 4,
+  "bad_length_mismatch_error": "ValueError: 概率长度 2 与数据集长度 10 不一致！",
+  "bad_sparse_nonzero_error": "ValueError: Fewer non-zero entries in p than size"
+}

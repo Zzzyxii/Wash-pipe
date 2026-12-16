@@ -1,0 +1,133 @@
+{
+  "domains": [
+    "wiki_demo",
+    "c4_demo",
+    "alpaca_en_demo",
+    "alpaca_zh_demo"
+  ],
+  "good_clean_convergence_final_weights": {
+    "wiki_demo": 0.1266,
+    "c4_demo": 0.2305,
+    "alpaca_en_demo": 0.3399,
+    "alpaca_zh_demo": 0.303
+  },
+  "bad_noise_hijack_final_weights": {
+    "wiki_demo": 0.1236,
+    "c4_demo": 0.1236,
+    "alpaca_en_demo": 0.1306,
+    "alpaca_zh_demo": 0.6223
+  },
+  "good_trajectory": [
+    {
+      "step": 4,
+      "weights": {
+        "wiki_demo": 0.25,
+        "c4_demo": 0.25,
+        "alpaca_en_demo": 0.25,
+        "alpaca_zh_demo": 0.25
+      }
+    },
+    {
+      "step": 8,
+      "weights": {
+        "wiki_demo": 0.2092,
+        "c4_demo": 0.2092,
+        "alpaca_en_demo": 0.2133,
+        "alpaca_zh_demo": 0.3682
+      }
+    },
+    {
+      "step": 12,
+      "weights": {
+        "wiki_demo": 0.1717,
+        "c4_demo": 0.1737,
+        "alpaca_en_demo": 0.2293,
+        "alpaca_zh_demo": 0.4254
+      }
+    },
+    {
+      "step": 16,
+      "weights": {
+        "wiki_demo": 0.1488,
+        "c4_demo": 0.1647,
+        "alpaca_en_demo": 0.2957,
+        "alpaca_zh_demo": 0.3907
+      }
+    },
+    {
+      "step": 20,
+      "weights": {
+        "wiki_demo": 0.1339,
+        "c4_demo": 0.1938,
+        "alpaca_en_demo": 0.327,
+        "alpaca_zh_demo": 0.3452
+      }
+    },
+    {
+      "step": 24,
+      "weights": {
+        "wiki_demo": 0.1266,
+        "c4_demo": 0.2305,
+        "alpaca_en_demo": 0.3399,
+        "alpaca_zh_demo": 0.303
+      }
+    }
+  ],
+  "bad_trajectory": [
+    {
+      "step": 4,
+      "weights": {
+        "wiki_demo": 0.25,
+        "c4_demo": 0.25,
+        "alpaca_en_demo": 0.25,
+        "alpaca_zh_demo": 0.25
+      }
+    },
+    {
+      "step": 8,
+      "weights": {
+        "wiki_demo": 0.2092,
+        "c4_demo": 0.2092,
+        "alpaca_en_demo": 0.2092,
+        "alpaca_zh_demo": 0.3723
+      }
+    },
+    {
+      "step": 12,
+      "weights": {
+        "wiki_demo": 0.1721,
+        "c4_demo": 0.1721,
+        "alpaca_en_demo": 0.1721,
+        "alpaca_zh_demo": 0.4838
+      }
+    },
+    {
+      "step": 16,
+      "weights": {
+        "wiki_demo": 0.1499,
+        "c4_demo": 0.1499,
+        "alpaca_en_demo": 0.1499,
+        "alpaca_zh_demo": 0.5503
+      }
+    },
+    {
+      "step": 20,
+      "weights": {
+        "wiki_demo": 0.1348,
+        "c4_demo": 0.1348,
+        "alpaca_en_demo": 0.1348,
+        "alpaca_zh_demo": 0.5957
+      }
+    },
+    {
+      "step": 24,
+      "weights": {
+        "wiki_demo": 0.1236,
+        "c4_demo": 0.1236,
+        "alpaca_en_demo": 0.1306,
+        "alpaca_zh_demo": 0.6223
+      }
+    }
+  ],
+  "finding": "正常 4 域下权重随收敛平滑调整且保留探索下限（最终权重 {'wiki_demo': 0.1266, 'c4_demo': 0.2305, 'alpaca_en_demo': 0.3399, 'alpaca_zh_demo': 0.303}）；当第 4 域被乱码污染、Loss 恒定 8.5 时，ODMMixer 误将高 Loss 当作高奖励，把 62.2% 的配比权重分配给了垃圾域（Bad Case）。"
+}

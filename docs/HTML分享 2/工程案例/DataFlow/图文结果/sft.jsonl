@@ -1,0 +1,2 @@
+{"messages": [{"role": "user", "content": "<image>\nWhat is the color of the image? Reply with one color word."}, {"role": "assistant", "content": "red"}], "images": ["images/red.png"]}
+{"messages": [{"role": "user", "content": "<image>\nWhat is the color of the image? Reply with one color word."}, {"role": "assistant", "content": "blue"}], "images": ["images/blue.png"]}

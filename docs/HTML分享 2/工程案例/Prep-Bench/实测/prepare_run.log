@@ -1,0 +1,15 @@
+exit_code=1
+Traceback (most recent call last):
+  File "D:\300-Research\DataFlow\工程代码\Prep-Bench\scripts\prepare_run.py", line 82, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "D:\300-Research\DataFlow\工程代码\Prep-Bench\scripts\prepare_run.py", line 68, in main
+    workspace = prepare_case_workspace(
+                ^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\300-Research\DataFlow\工程代码\Prep-Bench\src\prepbench\workspaces.py", line 162, in prepare_case_workspace
+    _relative_symlink(query_path, workspace / "query.md")
+  File "D:\300-Research\DataFlow\工程代码\Prep-Bench\src\prepbench\workspaces.py", line 59, in _relative_symlink
+    link_path.symlink_to(relative_target)
+  File "C:\APP\miniforge3\envs\courses\Lib\pathlib.py", line 1386, in symlink_to
+    os.symlink(target, self, target_is_directory)
+OSError: [WinError 1314] 客户端没有所需的特权。: '..\\..\\..\\..\\..\\..\\工程代码\\Prep-Bench\\data\\case_001\\query.md' -> 'D:\\300-Research\\DataFlow\\工程案例\\Prep-Bench\\实测\\prepare\\workflow\\case_001\\query.md'

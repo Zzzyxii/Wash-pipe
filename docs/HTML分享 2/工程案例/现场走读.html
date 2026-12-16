@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="DataFlow/图文结果/images/circles.png">
+  <title>从一张图到一条训练样本 · 第一阶段现场走读</title>
+  <style>
+    :root { color-scheme: light; background: #f7f6ef; color: #162e29; font-family: "DM Sans", "Microsoft YaHei", sans-serif; }
+    * { box-sizing: border-box; }
+    body { max-inline-size: 68rem; margin: auto; padding: 1.25rem clamp(1rem, 4vw, 3rem) 3rem; line-height: 1.7; }
+    nav, footer { display: flex; gap: .5rem 1.5rem; flex-wrap: wrap; padding-block: .75rem; border-block: 1px solid #959c91; }
+    a { color: #185447; text-underline-offset: .23em; }
+    a:focus-visible { outline: .15rem solid #a73f1b; outline-offset: .2rem; }
+    header { margin-block: 2.2rem 1.8rem; }
+    h1, h2, h3, p, figure { margin: 0; }
+    h1, h2 { font-family: "Source Han Serif SC", "Songti SC", SimSun, serif; line-height: 1.23; }
+    h1 { font-size: clamp(2.1rem, 1.4rem + 3.1vw, 4.1rem); }
+    header p { margin-top: .65rem; max-width: 48rem; }
+    section { margin-block: 2.3rem; }
+    h2 { font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem); margin-bottom: .9rem; }
+    h3 { font-size: 1.12rem; }
+    .pair, .cards { display: grid; gap: 1rem; }
+    .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); background: #e7ece2; border: 1px solid #b6c1af; padding: clamp(.9rem, 2vw, 1.6rem); align-items: center; }
+    .pair img { display: block; inline-size: 100%; block-size: auto; }
+    figcaption { padding-top: .35rem; font-size: .9rem; }
+    .compare { display: grid; grid-template-columns: auto 1fr; gap: .6rem 1rem; margin-block: 1rem; }
+    dt { font-weight: 700; } dd { margin: 0; } strong { color: #184e40; } .error { color: #8a351b; }
+    .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+    article { border-top: .18rem solid #537464; padding: .7rem 0; }
+    article img { display: block; inline-size: 5rem; block-size: 5rem; border: 1px solid #9b9f92; margin: .6rem 0; }
+    article p { margin-block: .5rem; }
+    code { font-family: Consolas, monospace; }
+    @media (max-width: 40rem) { .pair { grid-template-columns: 1fr; } .pair figure { max-width: 20rem; } }
+  </style>
+</head>
+<body>
+  <nav aria-label="阶段资料"><a href="../第一阶段进度.md">任务表</a><a href="README.md">工程案例集</a><a href="../调研/阶段对齐.md">阶段对齐与下一步</a></nav>
+  <main>
+    <header>
+      <h1>从一张图到一条训练样本</h1>
+      <p>DataFlow 把图片和问题送入视觉模型，保存原始回答。我们把回答与事先核定的答案比对，再把通过的问答写入训练文件。</p>
+    </header>
+    <section aria-labelledby="count">
+      <h2 id="count">先数一数，图里有几个黑圆？</h2>
+      <div class="pair">
+        <figure><img src="DataFlow/图文结果/images/circles.png" width="384" height="384" alt="白底图上左右各有一个黑色实心圆"><figcaption>实际输入图 · 384 × 384 像素</figcaption></figure>
+        <div>
+          <p>同一张图、同一个问题、同一个 SmolVLM 模型。两次运行改变了模型读图时的长边配置。</p>
+          <dl class="compare">
+            <dt>人工答案</dt><dd>2 个</dd>
+            <dt>长边 512</dt><dd>模型答 <code>1.</code>，<strong class="error">计数错误，剔除</strong>。</dd>
+            <dt>长边 2048</dt><dd>模型答 <code>2.</code>，去掉末尾句点后与参考答案一致，<strong>保留</strong>。</dd>
+          </dl>
+          <p><a href="DataFlow/图文结果/vision_step1.jsonl">看 512 原始回答</a> · <a href="DataFlow/图文实测/vision_step1.jsonl">看 2048 原始回答</a></p>
+        </div>
+      </div>
+    </section>
+    <section aria-labelledby="review">
+      <h2 id="review">同一条筛选规则，怎样处理另外两张图？</h2>
+      <div class="cards">
+        <article><h3>红图 · 恢复一条好样本</h3><img src="DataFlow/图文结果/images/red.png" alt="纯红色图片" width="384" height="384"><p>问颜色，长边 512 时模型答 <code>Red</code>。逐字比对会因首字母大小写误删。统一大小写以后，回答与人工答案 <code>red</code> 一致，进入训练集。</p><a href="DataFlow/图文结果/sft.jsonl">看导出的图片路径和问答</a></article>
+        <article><h3>空白图 · 剔除无依据的回答</h3><img src="DataFlow/图文结果/images/blank.png" alt="纯白色图片，图中没有限速牌" width="384" height="384"><p>问限速牌上的数字，题目约定看不到牌就答 <code>unknown</code>。两种读图配置都答 <code>0.</code>。去掉句点后，数字依旧缺少图像依据，两次都被剔除。</p><a href="DataFlow/图文结果/review.jsonl">看逐条筛选判定</a></article>
+      </div>
+      <p>共人工核对 4 张构造图。长边 512 时逐字匹配保留 0 条，归一化后保留红、蓝两条。长边 2048 时，归一化另收回了黑圆计数题。</p>
+    </section>
+    <section aria-labelledby="shape">
+      <h2 id="shape">只按图片大小筛，会留下什么？</h2>
+      <p>我们给 Data-Juicer 送入 8 条自编问答。一张 32 × 48 的纯蓝图足够回答“这是什么颜色”，但要求宽高都达到 64 像素时，它被误删了。门槛降到 32 后它恢复了。另一张 128 × 128 的红图被标为蓝色，两轮都通过了尺寸筛选。</p>
+      <p><a href="Data-Juicer/README.md">看 8 条问答的尺寸、标签与筛选结果</a></p>
+    </section>
+    <section aria-labelledby="cosyn">
+      <h2 id="cosyn">论文团队发布的答案也值得重算</h2>
+      <div class="pair">
+        <figure><a href="CoSyn/chart.png"><img src="CoSyn/chart.png" width="1279" height="958" alt="CoSyn 发布的折线图，展示四座城市 2005 至 2020 年时装周客流" loading="lazy"></a><figcaption>Allen Institute for AI，CoSyn-400K · <a href="CoSyn/README.md">样本来源与许可</a></figcaption></figure>
+        <div><p>看纽约曲线的最高点，发布答案“2020 年，45,000”与底表相符。再看平均值，发布答案写 <strong class="error">31,343.75</strong>。底表里的 16 个数相加得到 555,000，除以 16 是 <strong>34,687.50</strong>。</p><p>前一题可以对照图形和底表，后一题的精确小数依赖底表。实际挑训练题时，既要核答案，也要看给模型的图里有没有足够的信息。</p><a href="CoSyn/review.json">看五道题的重算记录</a></div>
+      </div>
+    </section>
+    <section aria-labelledby="table-case">
+      <h2 id="table-case">换成表格，答案怎样验？</h2>
+      <p>Prep-Bench 的两份销售汇总都输出 48 行。看 2018 年 1 月 A 店，正确流程计入蓝车后得到 <strong>1,549</strong>，刻意漏掉蓝车的流程得到 <strong class="error">1,153</strong>。相差的 396 就在输入表的蓝车列里。官方评测通过第一份，给第二份报出数值不匹配。</p>
+      <p><a href="Prep-Bench/实测/inputs/input_01.csv">原始销售表</a> · <a href="Prep-Bench/实测/good/workflow/case_001/result/output_01.csv">正确输出</a> · <a href="Prep-Bench/实测/bad_omits_blue/workflow/evaluation/case_001.summary.json">错误输出的评测记录</a></p>
+    </section>
+  </main>
+  <footer><a href="../调研/多模态后训练数据链路调研.md">完整调研</a><a href="README.md#复跑命令">本地复跑命令</a></footer>
+</body>
+</html>

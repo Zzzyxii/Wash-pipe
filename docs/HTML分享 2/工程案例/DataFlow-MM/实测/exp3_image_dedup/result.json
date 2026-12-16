@@ -1,0 +1,67 @@
+{
+  "threshold": 0.9,
+  "counts": {
+    "正确保留": 4,
+    "正确剔除": 2,
+    "误杀": 1,
+    "漏筛": 0
+  },
+  "review": [
+    {
+      "id": "bus_orig",
+      "expected_keep": true,
+      "actual_keep": true,
+      "max_similarity_if_kept": 0.9333,
+      "verdict": "正确保留",
+      "question": "What vehicle is shown?"
+    },
+    {
+      "id": "bus_recompressed_dup",
+      "expected_keep": false,
+      "actual_keep": false,
+      "max_similarity_if_kept": null,
+      "verdict": "正确剔除",
+      "question": "What vehicle is shown?"
+    },
+    {
+      "id": "bus_resized_dup",
+      "expected_keep": false,
+      "actual_keep": false,
+      "max_similarity_if_kept": null,
+      "verdict": "正确剔除",
+      "question": "What vehicle is shown?"
+    },
+    {
+      "id": "vqa_same_img_q1",
+      "expected_keep": true,
+      "actual_keep": true,
+      "max_similarity_if_kept": 1.0,
+      "verdict": "正确保留",
+      "question": "What animal is in the image?"
+    },
+    {
+      "id": "vqa_same_img_q2_diff_question",
+      "expected_keep": true,
+      "actual_keep": false,
+      "max_similarity_if_kept": null,
+      "verdict": "误杀",
+      "question": "What color is the vase?"
+    },
+    {
+      "id": "distinct_horse_car",
+      "expected_keep": true,
+      "actual_keep": true,
+      "max_similarity_if_kept": 0.0,
+      "verdict": "正确保留",
+      "question": "Where is the horse relative to the car?"
+    },
+    {
+      "id": "distinct_cat",
+      "expected_keep": true,
+      "actual_keep": true,
+      "max_similarity_if_kept": 0.0,
+      "verdict": "正确保留",
+      "question": "What animal is pictured?"
+    }
+  ]
+}

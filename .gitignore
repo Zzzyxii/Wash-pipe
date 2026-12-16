@@ -1,0 +1,18 @@
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
+
+# 图片素材、派生样本与模型权重不入库
+data/base/
+data/images/
+data/manifest.jsonl
+data/summary.json
+data/public/
+models/
+*.onnx
+
+# 逐条证据表含本机路径，按需本地生成
+outputs/evidence.csv
+outputs/keep_list.json
+outputs/public/盲审150.html

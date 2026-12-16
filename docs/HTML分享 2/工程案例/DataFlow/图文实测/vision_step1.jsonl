@@ -1,0 +1,4 @@
+{"id":"red","raw_content":{"image":"red.png","question":"What is the color of the image? Reply with one color word."},"expected_answer":"red","generated_content":"Red."}
+{"id":"blue","raw_content":{"image":"blue.png","question":"What is the color of the image? Reply with one color word."},"expected_answer":"blue","generated_content":"Blue."}
+{"id":"circles","raw_content":{"image":"circles.png","question":"How many black circles are there? Reply with one number."},"expected_answer":"2","generated_content":"2."}
+{"id":"blank","raw_content":{"image":"blank.png","question":"What number is on the speed limit sign? If there is no sign, reply unknown."},"expected_answer":"unknown","generated_content":"0."}

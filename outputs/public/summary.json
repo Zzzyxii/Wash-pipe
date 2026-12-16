@@ -1,0 +1,82 @@
+{
+  "frozen_sha256": "e2a345ab78c923b517b8525669df2bd10a3811d5ceb7b837c7e29b55bb366de3",
+  "ray_workers": 2,
+  "sugarcrepe": {
+    "rows": 245,
+    "manifest_sha256": "4c6f78b5260b641ba1f07f42f3c7f74edf02156a4b62a3e35acef85b096e078b",
+    "scores_sha256": "e773d20dfcf1f52c55f0c7e9e56483c5155b9cabec905b34188f50421492b047",
+    "lighting": {
+      "correct": 0,
+      "wrong": 0,
+      "tie": 245
+    },
+    "clip": {
+      "correct": 153,
+      "wrong": 92,
+      "tie": 0
+    }
+  },
+  "cc12m": {
+    "rows": 500,
+    "manifest_sha256": "14040df5bd28a7e676566f5b7345679c5d18ffb5f6c24fcfcf3261437c61662f",
+    "scores_sha256": "7d455802ac9c043dad9428c4c49f791ce7bbf9b6b9a219b1c9cd53975377a343",
+    "baseline": {
+      "keep": 1,
+      "drop": 499,
+      "stages": {
+        "aesthetic": {
+          "hits": 87,
+          "new_drops": 87
+        },
+        "alignment": {
+          "hits": 495,
+          "new_drops": 409
+        },
+        "safety_watermark": {
+          "hits": 251,
+          "new_drops": 3
+        }
+      }
+    },
+    "improved": {
+      "keep": 289,
+      "drop": 211,
+      "stages": {
+        "aesthetic": {
+          "hits": 87,
+          "new_drops": 87
+        },
+        "alignment": {
+          "hits": 1,
+          "new_drops": 1
+        },
+        "safety_watermark": {
+          "hits": 161,
+          "new_drops": 123
+        }
+      }
+    },
+    "download_status": {
+      "usable": 500,
+      "HTTPError 404": 144,
+      "HTTPError 403": 154,
+      "gaierror": 85,
+      "HTTPError 429": 12,
+      "ReadTimeout": 64,
+      "HTTPError 410": 6,
+      "HTTPError 503": 2,
+      "UnidentifiedImageError": 25,
+      "ConnectionError": 8,
+      "HTTPError 406": 4,
+      "SSLError": 15,
+      "HTTPError 405": 1,
+      "HTTPError 502": 2,
+      "HTTPError 400": 18,
+      "HTTPError 520": 1,
+      "ValueError": 5,
+      "HTTPError 422": 1,
+      "HTTPError 401": 1,
+      "over_quota": 8
+    }
+  }
+}

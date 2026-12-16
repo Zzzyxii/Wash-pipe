@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CC12M 图文盲审</title>
+<style>
+:root{color-scheme:light;font-family:Inter,"Noto Sans CJK SC",sans-serif;color:#163b34;background:#eff4ef}
+body{max-width:1040px;margin:auto;padding:26px 16px}h1{margin:0 0 .4em}p{line-height:1.6}main,details{background:white;border:1px solid #ccddd4;border-radius:12px;padding:16px;margin:12px 0}
+section{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}img{width:100%;max-height:58vh;object-fit:contain;background:#f5f6f3}blockquote{margin:12px 0;font-size:1.12em;overflow-wrap:anywhere}fieldset{margin:7px 0;border:1px solid #cddcd3;border-radius:8px}legend{font-weight:650}label{display:inline-block;margin:3px 12px 5px 0}button,select{font:inherit;border:1px solid #9db8a9;background:#fafcf9;color:#154d40;border-radius:6px;padding:6px 10px;cursor:pointer}button.primary{background:#22654f;color:white}nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center}summary{cursor:pointer}#feedback{min-height:1.4em}button:focus-visible,input:focus-visible{outline:2px solid #006348}@media(max-width:700px){section{grid-template-columns:1fr}}
+</style>
+<h1>CC12M 图文盲审</h1>
+<details open><summary>标注口径</summary>
+<p>目标是筛出适合图文描述训练的样本。画质缺陷指主体或必要文字难以看清。图文错配指描述中的主要实体、动作或关系与画面冲突。水印指叠加的署名、图库字样或标志。广告指促销、价格或购买号召主导画面。普通商品照片可单独判断。对每项选择有、无或存疑，允许多项同时为有。</p>
+<p>任一项确认为有时记为淘汰，四项均无时记为保留，其余记为存疑。保存后可回改。导出的 JSON 可备份、导入或供实验脚本计算误删与漏留。</p></details>
+<nav><button id="prev">上一条</button><select id="jump" aria-label="跳转样本"></select><button id="next">下一条</button><span id="progress"></span></nav>
+<main><section><div><img id="photo" alt="待审图片"><blockquote id="caption"></blockquote></div><div><form id="labels"></form><nav><button id="clear">四项均无</button><button class="primary" id="save">保存并继续</button></nav><p id="feedback" role="status"></p></div></section></main>
+<nav><button id="export">导出标注 JSON</button><label>导入已有标注 <input type="file" accept=".json" id="import"></label></nav>
+<script type="application/json" id="data"><!--PAYLOAD--></script><script>
+"use strict";
+const {signature,protocol,items}=JSON.parse(document.querySelector("#data").textContent);
+const $=id=>document.getElementById(id);
+const titles={quality:"画质缺陷",alignment:"图文错配",watermark:"可见水印",ad:"广告"};
+const keys=Object.keys(titles), store=protocol+signature;
+let saved={}, index=0;
+function valid(rows){
+  if(!Array.isArray(rows)) throw Error("格式不符");
+  const ids=new Set(items.map(i=>i.id)), checked={};
+  for(const row of rows){
+    if(!ids.has(row.id)||Object.hasOwn(checked,row.id)||!keys.every(k=>[0,1,null].includes(row[k])))throw Error("样本或字段不符");
+    checked[row.id]=row;
+  }
+  return checked;
+}
+try{saved=valid(JSON.parse(localStorage.getItem(store)||"[]"));}catch{}
+function remember(){try{localStorage.setItem(store,JSON.stringify(Object.values(saved)));return true;}catch{return false;}}
+for(const k of keys){
+ const fs=document.createElement("fieldset"),legend=document.createElement("legend");
+ legend.textContent=titles[k];fs.append(legend);
+ for(const [value,name] of [["1","有"],["0","无"],["?","存疑"]]){
+   const label=document.createElement("label"),input=document.createElement("input");
+   input.type="radio";input.required=true;input.name=k;input.value=value;
+   label.append(input,name);fs.append(label);
+ }
+ $("labels").append(fs);
+}
+for(let i=0;i<items.length;i++)$("jump").add(new Option(String(i+1),String(i)));
+function show(){
+ const item=items[index],record=saved[item.id];$("photo").src=item.image;$("caption").textContent=item.caption;
+ $("labels").reset();if(record)for(const k of keys)$("labels").elements[k].value=record[k]===null?"?":String(record[k]);
+ $("jump").value=String(index);$("prev").disabled=index===0;$("next").disabled=index===items.length-1;
+ $("progress").textContent="已保存 "+Object.keys(saved).length+" / "+items.length;$("feedback").textContent=record?"本条已保存":"";
+}
+$("prev").onclick=()=>{index--;show();};$("next").onclick=()=>{index++;show();};
+$("jump").onchange=()=>{index=Number($("jump").value);show();};
+$("clear").onclick=()=>{for(const k of keys)$("labels").elements[k].value="0";};
+$("save").onclick=()=>{
+ if(!$("labels").reportValidity())return;
+ const row={id:items[index].id};for(const k of keys){const value=$("labels").elements[k].value;row[k]=value==="?"?null:Number(value);}
+ saved[row.id]=row;const persisted=remember();
+ const next=items.findIndex((v,i)=>i>index&&!saved[v.id]);const first=items.findIndex(v=>!saved[v.id]);
+ if(first!==-1)index=next===-1?first:next;show();
+ if(first===-1)$("feedback").textContent="150 条均已保存，请导出标注。";
+ if(!persisted)$("feedback").textContent+=" 浏览器存储不可用，请导出备份。";
+};
+$("export").onclick=()=>{
+ const obj={protocol,selection_sha256:signature,labels:items.filter(v=>saved[v.id]).map(v=>saved[v.id])};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:"application/json"}));
+ const a=document.createElement("a");a.href=url;a.download="cc12m_blind_labels.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+$("import").onchange=async event=>{
+ try{const obj=JSON.parse(await event.target.files[0].text());
+ if(obj.protocol!==protocol||obj.selection_sha256!==signature)throw Error("样本版本不符");
+ saved={...saved,...valid(obj.labels)};remember();show();
+ }catch(err){$("feedback").textContent="导入失败 "+err.message;}
+};
+show();
+</script></html>
+

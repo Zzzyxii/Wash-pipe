@@ -1,0 +1,252 @@
+{
+  "min_score_0.003": {
+    "threshold": 0.003,
+    "retained_count": 8,
+    "total_count": 11,
+    "counts": {
+      "正确保留": 5,
+      "误杀": 1,
+      "正确剔除": 2,
+      "漏筛": 3
+    },
+    "insight_mining": {
+      "mean_text_len_before": 91.5,
+      "mean_text_len_after": 105.4,
+      "long_caption_count_before": 2,
+      "long_caption_count_after": 2
+    },
+    "review": [
+      {
+        "id": "match_bed_short",
+        "itm_scores": [
+          0.0883
+        ],
+        "text_char_len": 32,
+        "expected_keep": true,
+        "actual_keep": true,
+        "verdict": "正确保留"
+      },
+      {
+        "id": "match_bus_short",
+        "itm_scores": [
+          0.2822
+        ],
+        "text_char_len": 20,
+        "expected_keep": true,
+        "actual_keep": true,
+        "verdict": "正确保留"
+      },
+      {
+        "id": "match_umbrella_short",
+        "itm_scores": [
+          0.7534
+        ],
+        "text_char_len": 72,
+        "expected_keep": true,
+        "actual_keep": true,
+        "verdict": "正确保留"
+      },
+      {
+        "id": "match_cat_short",
+        "itm_scores": [
+          0.0025
+        ],
+        "text_char_len": 41,
+        "expected_keep": true,
+        "actual_keep": false,
+        "verdict": "误杀"
+      },
+      {
+        "id": "match_umbrella_long_detailed",
+        "itm_scores": [
+          0.1219
+        ],
+        "text_char_len": 301,
+        "expected_keep": true,
+        "actual_keep": true,
+        "verdict": "正确保留"
+      },
+      {
+        "id": "match_bed_long_detailed",
+        "itm_scores": [
+          0.2435
+        ],
+        "text_char_len": 291,
+        "expected_keep": true,
+        "actual_keep": true,
+        "verdict": "正确保留"
+      },
+      {
+        "id": "mismatch_bus_as_bed",
+        "itm_scores": [
+          0.0
+        ],
+        "text_char_len": 45,
+        "expected_keep": false,
+        "actual_keep": false,
+        "verdict": "正确剔除"
+      },
+      {
+        "id": "mismatch_cat_as_pizza",
+        "itm_scores": [
+          0.0
+        ],
+        "text_char_len": 78,
+        "expected_keep": false,
+        "actual_keep": false,
+        "verdict": "正确剔除"
+      },
+      {
+        "id": "bad_negation_no_bus",
+        "itm_scores": [
+          0.0133
+        ],
+        "text_char_len": 49,
+        "expected_keep": false,
+        "actual_keep": true,
+        "verdict": "漏筛"
+      },
+      {
+        "id": "bad_empty_images_leak",
+        "itm_scores": [],
+        "text_char_len": 32,
+        "expected_keep": false,
+        "actual_keep": true,
+        "verdict": "漏筛"
+      },
+      {
+        "id": "bad_missing_token_leak",
+        "itm_scores": [],
+        "text_char_len": 46,
+        "expected_keep": false,
+        "actual_keep": true,
+        "verdict": "漏筛"
+      }
+    ]
+  },
+  "min_score_0.5": {
+    "threshold": 0.5,
+    "retained_count": 3,
+    "total_count": 11,
+    "counts": {
+      "误杀": 5,
+      "正确保留": 1,
+      "正确剔除": 3,
+      "漏筛": 2
+    },
+    "insight_mining": {
+      "mean_text_len_before": 91.5,
+      "mean_text_len_after": 50,
+      "long_caption_count_before": 2,
+      "long_caption_count_after": 0
+    },
+    "review": [
+      {
+        "id": "match_bed_short",
+        "itm_scores": [
+          0.0883
+        ],
+        "text_char_len": 32,
+        "expected_keep": true,
+        "actual_keep": false,
+        "verdict": "误杀"
+      },
+      {
+        "id": "match_bus_short",
+        "itm_scores": [
+          0.2822
+        ],
+        "text_char_len": 20,
+        "expected_keep": true,
+        "actual_keep": false,
+        "verdict": "误杀"
+      },
+      {
+        "id": "match_umbrella_short",
+        "itm_scores": [
+          0.7534
+        ],
+        "text_char_len": 72,
+        "expected_keep": true,
+        "actual_keep": true,
+        "verdict": "正确保留"
+      },
+      {
+        "id": "match_cat_short",
+        "itm_scores": [
+          0.0025
+        ],
+        "text_char_len": 41,
+        "expected_keep": true,
+        "actual_keep": false,
+        "verdict": "误杀"
+      },
+      {
+        "id": "match_umbrella_long_detailed",
+        "itm_scores": [
+          0.1219
+        ],
+        "text_char_len": 301,
+        "expected_keep": true,
+        "actual_keep": false,
+        "verdict": "误杀"
+      },
+      {
+        "id": "match_bed_long_detailed",
+        "itm_scores": [
+          0.2435
+        ],
+        "text_char_len": 291,
+        "expected_keep": true,
+        "actual_keep": false,
+        "verdict": "误杀"
+      },
+      {
+        "id": "mismatch_bus_as_bed",
+        "itm_scores": [
+          0.0
+        ],
+        "text_char_len": 45,
+        "expected_keep": false,
+        "actual_keep": false,
+        "verdict": "正确剔除"
+      },
+      {
+        "id": "mismatch_cat_as_pizza",
+        "itm_scores": [
+          0.0
+        ],
+        "text_char_len": 78,
+        "expected_keep": false,
+        "actual_keep": false,
+        "verdict": "正确剔除"
+      },
+      {
+        "id": "bad_negation_no_bus",
+        "itm_scores": [
+          0.0133
+        ],
+        "text_char_len": 49,
+        "expected_keep": false,
+        "actual_keep": false,
+        "verdict": "正确剔除"
+      },
+      {
+        "id": "bad_empty_images_leak",
+        "itm_scores": [],
+        "text_char_len": 32,
+        "expected_keep": false,
+        "actual_keep": true,
+        "verdict": "漏筛"
+      },
+      {
+        "id": "bad_missing_token_leak",
+        "itm_scores": [],
+        "text_char_len": 46,
+        "expected_keep": false,
+        "actual_keep": true,
+        "verdict": "漏筛"
+      }
+    ]
+  }
+}

@@ -1,0 +1,136 @@
+LossSelector initialized.
+INFO:dataflex.utils.logging:LossSelector initialized.
+[Dataflex] Calculating loss for 8 samples using 1 GPUs (batch_size=3)
+INFO:dataflex.utils.logging:[Dataflex] Calculating loss for 8 samples using 1 GPUs (batch_size=3)
+
+[Selector step 0]:   0%|          | 0/3 [00:00<?, ?it/s]
+[Selector step 0]: 100%|██████████| 3/3 [00:00<00:00, 78.74it/s]
+[Dataflex] Loss calculation finished
+INFO:dataflex.utils.logging:[Dataflex] Loss calculation finished
+[Dataflex] Calculating loss for 6 samples using 1 GPUs (batch_size=3)
+INFO:dataflex.utils.logging:[Dataflex] Calculating loss for 6 samples using 1 GPUs (batch_size=3)
+
+[Selector step 1]:   0%|          | 0/2 [00:00<?, ?it/s]
+[Selector step 1]: 100%|██████████| 2/2 [00:00<00:00, 1181.00it/s]
+[Dataflex] Loss calculation finished
+INFO:dataflex.utils.logging:[Dataflex] Loss calculation finished
+[Dataflex] focus=high, focus_weight=100.0
+INFO:dataflex.utils.logging:[Dataflex] focus=high, focus_weight=100.0
+[Dataflex] Saved selection to D:\300-Research\DataFlow\工程案例\DataFlex\实测\cache\step_1.json.
+INFO:dataflex.utils.logging:[Dataflex] Saved selection to D:\300-Research\DataFlow\工程案例\DataFlex\实测\cache\step_1.json.
+[Dataflex] Loaded cached selection from D:\300-Research\DataFlow\工程案例\DataFlex\实测\cache\step_1.json: True.
+INFO:dataflex.utils.logging:[Dataflex] Loaded cached selection from D:\300-Research\DataFlow\工程案例\DataFlex\实测\cache\step_1.json: True.
+[Dataflex] Calculating loss for 2 samples using 1 GPUs (batch_size=3)
+INFO:dataflex.utils.logging:[Dataflex] Calculating loss for 2 samples using 1 GPUs (batch_size=3)
+
+[Selector step 2]:   0%|          | 0/1 [00:00<?, ?it/s]
+[Selector step 2]: 100%|██████████| 1/1 [00:00<00:00, 936.23it/s]
+[Dataflex] Loss calculation finished
+INFO:dataflex.utils.logging:[Dataflex] Loss calculation finished
+INFO:dataflex.utils.logging:[Dataflex] focus=high, focus_weight=100.0
+[Dataflex] focus=high, focus_weight=100.0
+[Dataflex] Saved selection to D:\300-Research\DataFlow\工程案例\DataFlex\实测\cache\step_2.json.
+INFO:dataflex.utils.logging:[Dataflex] Saved selection to D:\300-Research\DataFlow\工程案例\DataFlex\实测\cache\step_2.json.
+[Dataflex] Calculating loss for 2 samples using 1 GPUs (batch_size=3)
+INFO:dataflex.utils.logging:[Dataflex] Calculating loss for 2 samples using 1 GPUs (batch_size=3)
+
+[Selector step 3]:   0%|          | 0/1 [00:00<?, ?it/s]
+[Selector step 3]: 100%|██████████| 1/1 [00:00<00:00, 914.99it/s]
+[Dataflex] Loss calculation finished
+INFO:dataflex.utils.logging:[Dataflex] Loss calculation finished
+[Dataflex] focus=high, focus_weight=100.0
+INFO:dataflex.utils.logging:[Dataflex] focus=high, focus_weight=100.0
+[Dataflex] Saved selection to D:\300-Research\DataFlow\工程案例\DataFlex\实测\cache\step_3.json.
+INFO:dataflex.utils.logging:[Dataflex] Saved selection to D:\300-Research\DataFlow\工程案例\DataFlex\实测\cache\step_3.json.
+{
+  "scores": [
+    {
+      "index": 0,
+      "id": "target_logit_5",
+      "loss": 0.0460871160030365
+    },
+    {
+      "index": 1,
+      "id": "target_logit_3",
+      "loss": 0.29899975657463074
+    },
+    {
+      "index": 2,
+      "id": "target_logit_1",
+      "loss": 1.2740087509155273
+    },
+    {
+      "index": 3,
+      "id": "target_logit_0",
+      "loss": 2.079441547393799
+    },
+    {
+      "index": 4,
+      "id": "target_logit_neg2",
+      "loss": 3.965059280395508
+    },
+    {
+      "index": 5,
+      "id": "target_logit_neg4",
+      "loss": 5.94852352142334
+    },
+    {
+      "index": 6,
+      "id": "all_labels_masked_a",
+      "loss": null
+    },
+    {
+      "index": 7,
+      "id": "all_labels_masked_b",
+      "loss": null
+    }
+  ],
+  "good": {
+    "step": 1,
+    "pool": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "selected": [
+      4,
+      5
+    ]
+  },
+  "stale_pool": {
+    "step": 1,
+    "pool": [
+      0,
+      1
+    ],
+    "selected": [
+      4,
+      5
+    ]
+  },
+  "fresh_pool_control": {
+    "step": 2,
+    "pool": [
+      0,
+      1
+    ],
+    "selected": [
+      1,
+      0
+    ]
+  },
+  "all_unscored": {
+    "step": 3,
+    "pool": [
+      6,
+      7
+    ],
+    "selected": [
+      6,
+      7
+    ]
+  }
+}

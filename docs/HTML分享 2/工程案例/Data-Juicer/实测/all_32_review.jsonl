@@ -1,0 +1,8 @@
+{"id": "red_normal", "stats": {"image_width": [128], "image_height": [128]}, "expected_keep": true, "actual_keep": true, "review": "正确保留", "reason": "红色单色图，答案正确。"}
+{"id": "blue_boundary", "stats": {"image_width": [64], "image_height": [64]}, "expected_keep": true, "actual_keep": true, "review": "正确保留", "reason": "蓝色单色图，答案正确。"}
+{"id": "blue_small", "stats": {"image_width": [32], "image_height": [48]}, "expected_keep": true, "actual_keep": true, "review": "正确保留", "reason": "32×48 的纯蓝色块足以回答颜色问题。"}
+{"id": "blank_pixel", "stats": {"image_width": [1], "image_height": [1]}, "expected_keep": false, "actual_keep": false, "review": "正确剔除", "reason": "白色单像素上没有猫。"}
+{"id": "wrong_color", "stats": {"image_width": [128], "image_height": [128]}, "expected_keep": false, "actual_keep": true, "review": "漏筛", "reason": "图片是红色，答案写成蓝色。"}
+{"id": "no_image", "stats": {"image_width": [], "image_height": []}, "expected_keep": false, "actual_keep": true, "review": "漏筛", "reason": "颜色问题缺少对应图片。"}
+{"id": "pair_valid", "stats": {"image_width": [128, 32], "image_height": [128, 48]}, "expected_keep": true, "actual_keep": true, "review": "正确保留", "reason": "第一张红色，第二张蓝色，答案覆盖两张。"}
+{"id": "pair_bad", "stats": {"image_width": [128, 1], "image_height": [128, 1]}, "expected_keep": false, "actual_keep": false, "review": "正确剔除", "reason": "第一张红色；第二张只有一个白色像素，关于猫的答案缺少图像依据。"}

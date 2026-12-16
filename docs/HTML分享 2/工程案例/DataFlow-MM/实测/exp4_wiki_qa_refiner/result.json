@@ -1,0 +1,88 @@
+{
+  "review": [
+    {
+      "id": "good_standard_unnumbered_2qa",
+      "expected_valid_qas": 2,
+      "actual_parsed_qas": 2,
+      "parsed": {
+        "context": "Nightmare Alley is a 2021 psychological thriller film directed by Guillermo del Toro.",
+        "qas": [
+          {
+            "question": "Who directed Nightmare Alley?",
+            "answer": "Guillermo del Toro."
+          },
+          {
+            "question": "What genre is the film?",
+            "answer": "Psychological thriller film."
+          }
+        ]
+      },
+      "note": "无序号标准输出（含嵌套星号），应完整提取 context 与 2 组 QA 并清除星号"
+    },
+    {
+      "id": "bad_numbered_list_space_bug",
+      "expected_valid_qas": 2,
+      "actual_parsed_qas": 1,
+      "parsed": {
+        "context": "Nightmare Alley is a 2021 psychological thriller film directed by Guillermo del Toro.",
+        "qas": [
+          {
+            "question": "1. Question: Who directed Nightmare Alley?",
+            "answer": "Guillermo del Toro. 2. Question: What genre is the film? Answer: Psychological thriller film."
+          }
+        ]
+      },
+      "note": "上游真实 Regex Bug：wiki_qa_refiner.py L54 漏写 '\\s*'，导致 '1. Question:' 无法切分，第 2 题整段被吞进第 1 题的 answer！"
+    },
+    {
+      "id": "good_fallback_qa_only",
+      "expected_valid_qas": 1,
+      "actual_parsed_qas": 1,
+      "parsed": {
+        "context": "The image shows a brown horse beside a blue vase.",
+        "qas": [
+          {
+            "question": "What color is the vase?",
+            "answer": "Blue."
+          }
+        ]
+      },
+      "note": "无分隔标题，走 fallback Q:/A: 正则提取"
+    },
+    {
+      "id": "bad_chinese_qa_labels",
+      "expected_valid_qas": 1,
+      "actual_parsed_qas": 0,
+      "parsed": {
+        "context": "这是一张展示公共汽车行驶在城市街景中的照片。 问答对： 1. 问：图片里的主要车辆是什么？ 答：公共汽车。",
+        "qas": []
+      },
+      "note": "Bad Case：中文 '问：/答：' 标签不在上游正则范围内，解析出 qas=[] 静默丢 QA"
+    },
+    {
+      "id": "bad_missing_answer_prefix",
+      "expected_valid_qas": 1,
+      "actual_parsed_qas": 0,
+      "parsed": {
+        "context": "A cat sits indoors.",
+        "qas": []
+      },
+      "note": "Bad Case：模型漏写 'Answer:' 前缀，直接被静默丢弃得到 qas=[]"
+    },
+    {
+      "id": "bad_hallucinated_fact_passes_cleanly",
+      "expected_valid_qas": 0,
+      "actual_parsed_qas": 1,
+      "parsed": {
+        "context": "The Eiffel Tower is located in Tokyo, Japan and was built in 1995.",
+        "qas": [
+          {
+            "question": "Where is the Eiffel Tower located?",
+            "answer": "Tokyo, Japan."
+          }
+        ]
+      },
+      "note": "Bad Case：格式完美但事实严重幻觉，Refiner 不做事实核验照单全收"
+    }
+  ]
+}

@@ -1,0 +1,213 @@
+2026-11-23 20:15:11.274 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import WordNumberFilter 
+2026-11-23 20:15:11.841 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import BlocklistFilter 
+2026-11-23 20:15:17.651 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import MinHashDeduplicateFilter 
+2026-11-23 20:15:17.673 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import ColonEndFilter 
+2026-11-23 20:15:17.765 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import SentenceNumberFilter 
+2026-11-23 20:15:17.766 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import LineEndWithEllipsisFilter 
+2026-11-23 20:15:17.767 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import ContentNullFilter 
+2026-11-23 20:15:17.768 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import MeanWordLengthFilter 
+2026-11-23 20:15:17.770 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import SymbolWordRatioFilter 
+2026-11-23 20:15:17.771 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import HtmlEntityFilter 
+2026-11-23 20:15:17.772 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import NoPuncFilter 
+2026-11-23 20:15:17.773 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import SpecialCharacterFilter 
+2026-11-23 20:15:17.774 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import WatermarkFilter 
+2026-11-23 20:15:17.776 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import CurlyBracketFilter 
+2026-11-23 20:15:17.777 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import CapitalWordsFilter 
+2026-11-23 20:15:17.778 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import LoremIpsumFilter 
+2026-11-23 20:15:17.779 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import UniqueWordsFilter 
+2026-11-23 20:15:17.780 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import CharNumberFilter 
+2026-11-23 20:15:17.781 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import LineStartWithBulletpointFilter 
+2026-11-23 20:15:17.784 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import LineWithJavascriptFilter 
+2026-11-23 20:15:17.785 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import HtmlUrlRemoverRefiner 
+2026-11-23 20:15:17.787 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import RemoveEmojiRefiner 
+2026-11-23 20:15:17.789 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/general_text/'] trying to import RemoveExtraSpacesRefiner 
+2026-11-23 20:15:17.795 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/text_pt/'] trying to import MetaSampleEvaluator 
+2026-11-23 20:15:17.805 | INFO     | DataFlow:remove_extra_spaces_refiner.py:__init__:12 - Initializing RemoveExtraSpacesRefiner ...
+2026-11-23 20:15:17.805 | INFO     | DataFlow:remove_emoji_refiner.py:__init__:14 - Initializing RemoveEmojiRefiner ...
+2026-11-23 20:15:17.805 | INFO     | DataFlow:html_url_remover_refiner.py:__init__:12 - Initializing HtmlUrlRemoverRefiner ...
+2026-11-23 20:15:17.805 | INFO     | DataFlow:minhash_deduplicate_filter.py:__init__:16 - Initializing MinHashDeduplicateFilter with num_perm = 128, threshold = 0.9, use_n_gram = True, ngram = 5...
+2026-11-23 20:15:17.805 | INFO     | DataFlow:blocklist_filter.py:__init__:20 - Initializing BlocklistFilter with language = en, threshold = 1, use_tokenizer = False...
+[nltk_data] Error loading punkt: Security Violation [pathsec.urlopen]:
+[nltk_data]     SSRF attempt to restricted IP 198.18.0.240
+2026-11-23 20:15:17.827 | INFO     | DataFlow:blocklist_filter.py:load_blocklist:70 - Loading blocklist for language 'en' from D:\300-Research\DataFlow\工程代码\DataFlow\dataflow/operators/general_text/filter/blocklist/en.txt...
+2026-11-23 20:15:17.828 | INFO     | DataFlow:blocklist_filter.py:load_blocklist:73 - Blocklist for 'en' loaded. Total words in blocklist: 403.
+2026-11-23 20:15:17.828 | INFO     | DataFlow:word_number_filter.py:__init__:15 - Initializing WordNumberFilter with min_words = 20, max_words = 100000...
+2026-11-23 20:15:17.828 | INFO     | DataFlow:rule_based_filter.py:__init__:16 - Initializing ColonEndFilter...
+2026-11-23 20:15:17.828 | INFO     | DataFlow:rule_based_filter.py:__init__:72 - Initializing SentenceNumberFilter with min_sentences = 3, max_sentences = 7500...
+2026-11-23 20:15:17.828 | INFO     | DataFlow:rule_based_filter.py:__init__:190 - Initializing LineEndWithEllipsisFilter with threshold = 0.3...
+2026-11-23 20:15:17.828 | INFO     | DataFlow:rule_based_filter.py:__init__:260 - Initializing ContentNullFilter...
+2026-11-23 20:15:17.828 | INFO     | DataFlow:rule_based_filter.py:__init__:834 - Initializing MeanWordLengthFilter with min_length=3, max_length=10...
+2026-11-23 20:15:17.829 | INFO     | DataFlow:rule_based_filter.py:__init__:322 - Initializing SymbolWordRatioFilter with threshold = 0.4...
+2026-11-23 20:15:17.829 | INFO     | DataFlow:rule_based_filter.py:__init__:480 - Initializing HtmlEntityFilter...
+2026-11-23 20:15:17.829 | INFO     | DataFlow:rule_based_filter.py:__init__:621 - Initializing NoPuncFilter with threshold = 112...
+2026-11-23 20:15:17.829 | INFO     | DataFlow:rule_based_filter.py:__init__:696 - Initializing SpecialCharacterFilter...
+2026-11-23 20:15:17.829 | INFO     | DataFlow:rule_based_filter.py:__init__:768 - Initializing WatermarkFilter with watermarks=['Copyright', 'Watermark', 'Confidential']...
+2026-11-23 20:15:17.829 | INFO     | DataFlow:rule_based_filter.py:__init__:1005 - Initializing CurlyBracketFilter with threshold=0.025...
+2026-11-23 20:15:17.829 | INFO     | DataFlow:rule_based_filter.py:__init__:1072 - Initializing CapitalWordsFilter with threshold = 0.2, use_tokenizer = False...
+2026-11-23 20:15:17.829 | INFO     | DataFlow:rule_based_filter.py:__init__:1163 - Initializing LoremIpsumFilter with threshold = 3e-08...
+2026-11-23 20:15:17.829 | INFO     | DataFlow:rule_based_filter.py:__init__:1233 - Initializing UniqueWordsFilter with threshold = 0.1...
+2026-11-23 20:15:17.830 | INFO     | DataFlow:rule_based_filter.py:__init__:1307 - Initializing CharNumberFilter with threshold = 100...
+2026-11-23 20:15:17.830 | INFO     | DataFlow:rule_based_filter.py:__init__:1376 - Initializing LineStartWithBulletpointFilter with threshold=0.9...
+2026-11-23 20:15:17.830 | INFO     | DataFlow:rule_based_filter.py:__init__:1453 - Initializing LineWithJavascriptFilter with threshold=3...
+2026-11-23 20:15:17.830 | INFO     | DataFlow:storage.py:read:632 - Reading data from ../example_data/GeneralTextPipeline/pt_input.jsonl with type dataframe
+2026-11-23 20:15:17.830 | INFO     | DataFlow:storage.py:read:636 - Reading remote dataset from ../example_data/GeneralTextPipeline/pt_input.jsonl with type dataframe
+2026-11-23 20:15:17.838 | INFO     | DataFlow:remove_emoji_refiner.py:run:61 - Running RemoveEmojiRefiner with input_key = raw_content...
+
+Implementing RemoveEmojiRefiner:   0%|          | 0/10 [00:00<?, ?it/s]
+Implementing RemoveEmojiRefiner: 100%|██████████| 10/10 [00:00<?, ?it/s]
+2026-11-23 20:15:17.842 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step1.jsonl with type jsonl
+2026-11-23 20:15:17.843 | INFO     | DataFlow:remove_emoji_refiner.py:run:80 - Refining Complete. Total modified items: 0
+2026-11-23 20:15:17.843 | INFO     | DataFlow:html_url_remover_refiner.py:run:41 - Running HtmlUrlRemoverRefiner with input_key = raw_content...
+2026-11-23 20:15:17.843 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step1.jsonl with type dataframe
+
+Implementing HtmlUrlRemoverRefiner:   0%|          | 0/10 [00:00<?, ?it/s]
+Implementing HtmlUrlRemoverRefiner: 100%|██████████| 10/10 [00:00<?, ?it/s]
+2026-11-23 20:15:17.847 | INFO     | DataFlow:html_url_remover_refiner.py:run:64 - Refining Complete. Total modified items: 0
+2026-11-23 20:15:17.848 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step2.jsonl with type jsonl
+2026-11-23 20:15:17.849 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step2.jsonl with type dataframe
+2026-11-23 20:15:17.851 | INFO     | DataFlow:remove_extra_spaces_refiner.py:run:46 - Running RemoveExtraSpacesRefiner with input_key = raw_content...
+
+Implementing RemoveExtraSpacesRefiner:   0%|          | 0/10 [00:00<?, ?it/s]
+Implementing RemoveExtraSpacesRefiner: 100%|██████████| 10/10 [00:00<?, ?it/s]
+2026-11-23 20:15:17.852 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step3.jsonl with type jsonl
+2026-11-23 20:15:17.853 | INFO     | DataFlow:remove_extra_spaces_refiner.py:run:67 - Refining Complete. Total modified items: 0
+2026-11-23 20:15:17.853 | INFO     | DataFlow:minhash_deduplicate_filter.py:run:75 - Running MinHashDeduplicateFilter with input_key = raw_content and output_key = minhash_deduplicated_label
+2026-11-23 20:15:17.872 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step3.jsonl with type dataframe
+
+Implementing MinHashDeduplicateFilter:   0%|          | 0/10 [00:00<?, ?it/s]
+Implementing MinHashDeduplicateFilter: 100%|██████████| 10/10 [00:00<00:00, 315.32it/s]
+2026-11-23 20:15:17.909 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step4.jsonl with type jsonl
+2026-11-23 20:15:17.909 | INFO     | DataFlow:minhash_deduplicate_filter.py:run:98 - Deduplication completed. Total unique items: 9
+2026-11-23 20:15:17.910 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step4.jsonl with type dataframe
+2026-11-23 20:15:17.911 | INFO     | DataFlow:blocklist_filter.py:run:80 - Running BlocklistFilter...
+
+Implementing BlocklistFilter:   0%|          | 0/9 [00:00<?, ?it/s]
+Implementing BlocklistFilter: 100%|██████████| 9/9 [00:00<?, ?it/s]
+2026-11-23 20:15:17.914 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step5.jsonl with type jsonl
+2026-11-23 20:15:17.915 | INFO     | DataFlow:blocklist_filter.py:run:96 - Filtering completed. Total records passing filter: 9.
+2026-11-23 20:15:17.915 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step5.jsonl with type dataframe
+2026-11-23 20:15:17.917 | INFO     | DataFlow:word_number_filter.py:run:64 - Running WordNumberFilter with input_key = raw_content and output_key = word_number_filter_label...
+
+Implementing WordNumberFilter:   0%|          | 0/9 [00:00<?, ?it/s]
+Implementing WordNumberFilter: 100%|██████████| 9/9 [00:00<?, ?it/s]
+2026-11-23 20:15:17.920 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step6.jsonl with type jsonl
+2026-11-23 20:15:17.921 | INFO     | DataFlow:word_number_filter.py:run:74 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.921 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step6.jsonl with type dataframe
+2026-11-23 20:15:17.923 | INFO     | DataFlow:rule_based_filter.py:run:51 - Running ColonEndFilter...
+
+Implementing ColonEndFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing ColonEndFilter: 100%|██████████| 8/8 [00:00<?, ?it/s]
+2026-11-23 20:15:17.924 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step7.jsonl with type jsonl
+2026-11-23 20:15:17.925 | INFO     | DataFlow:rule_based_filter.py:run:62 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.925 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step7.jsonl with type dataframe
+2026-11-23 20:15:17.927 | INFO     | DataFlow:rule_based_filter.py:run:109 - Running SentenceNumberFilter with input_key = raw_content and output_key = sentence_number_filter_label...
+
+Implementing SentenceNumberFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing SentenceNumberFilter: 100%|██████████| 8/8 [00:00<?, ?it/s]
+2026-11-23 20:15:17.928 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step8.jsonl with type jsonl
+2026-11-23 20:15:17.929 | INFO     | DataFlow:rule_based_filter.py:run:126 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.929 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step8.jsonl with type dataframe
+2026-11-23 20:15:17.932 | INFO     | DataFlow:rule_based_filter.py:run:225 - Running LineEndWithEllipsisFilter with input_key = raw_content and output_key = line_end_with_ellipsis_filter_label...
+
+Implementing LineEndWithEllipsisFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing LineEndWithEllipsisFilter: 100%|██████████| 8/8 [00:00<?, ?it/s]
+2026-11-23 20:15:17.934 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step9.jsonl with type jsonl
+2026-11-23 20:15:17.934 | INFO     | DataFlow:rule_based_filter.py:run:250 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.935 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step9.jsonl with type dataframe
+2026-11-23 20:15:17.936 | INFO     | DataFlow:rule_based_filter.py:run:295 - Running ContentNullFilter with input_key = raw_content and output_key = content_null_filter_label...
+
+Implementing ContentNullFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing ContentNullFilter: 100%|██████████| 8/8 [00:00<?, ?it/s]
+2026-11-23 20:15:17.938 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step10.jsonl with type jsonl
+2026-11-23 20:15:17.938 | INFO     | DataFlow:rule_based_filter.py:run:311 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.939 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step10.jsonl with type dataframe
+2026-11-23 20:15:17.940 | INFO     | DataFlow:rule_based_filter.py:run:871 - Running MeanWordLengthFilter with input_key = raw_content and output_key = mean_word_length_filter_label...
+
+Implementing MeanWordLengthFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing MeanWordLengthFilter: 100%|██████████| 8/8 [00:00<?, ?it/s]
+2026-11-23 20:15:17.942 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step11.jsonl with type jsonl
+2026-11-23 20:15:17.943 | INFO     | DataFlow:rule_based_filter.py:run:900 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.943 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step11.jsonl with type dataframe
+2026-11-23 20:15:17.945 | INFO     | DataFlow:rule_based_filter.py:run:357 - Running SymbolWordRatioFilter with input_key = raw_content and output_key = symbol_word_ratio_filter_label...
+
+Implementing SymbolWordRatioFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing SymbolWordRatioFilter: 100%|██████████| 8/8 [00:00<00:00, 7989.15it/s]
+2026-11-23 20:15:17.947 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step12.jsonl with type jsonl
+2026-11-23 20:15:17.948 | INFO     | DataFlow:rule_based_filter.py:run:385 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.948 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step12.jsonl with type dataframe
+2026-11-23 20:15:17.950 | INFO     | DataFlow:rule_based_filter.py:run:515 - Running HtmlEntityFilter with input_key = raw_content and output_key = html_entity_filter_label...
+
+Implementing HtmlEntityFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing HtmlEntityFilter: 100%|██████████| 8/8 [00:00<?, ?it/s]
+2026-11-23 20:15:17.952 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step13.jsonl with type jsonl
+2026-11-23 20:15:17.953 | INFO     | DataFlow:rule_based_filter.py:run:544 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.953 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step13.jsonl with type dataframe
+2026-11-23 20:15:17.956 | INFO     | DataFlow:rule_based_filter.py:run:656 - Running NoPuncFilter with input_key = raw_content and output_key = no_punc_filter_label...
+
+Implementing NoPuncFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing NoPuncFilter: 100%|██████████| 8/8 [00:00<?, ?it/s]
+2026-11-23 20:15:17.958 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step14.jsonl with type jsonl
+2026-11-23 20:15:17.959 | INFO     | DataFlow:rule_based_filter.py:run:687 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.959 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step14.jsonl with type dataframe
+2026-11-23 20:15:17.963 | INFO     | DataFlow:rule_based_filter.py:run:731 - Running SpecialCharacterFilter with input_key = raw_content and output_key = special_character_filter_label...
+
+Implementing SpecialCharacterFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing SpecialCharacterFilter: 100%|██████████| 8/8 [00:00<00:00, 8002.49it/s]
+2026-11-23 20:15:17.965 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step15.jsonl with type jsonl
+2026-11-23 20:15:17.966 | INFO     | DataFlow:rule_based_filter.py:run:758 - Filtering completed. Total records passing filter: 8.
+2026-11-23 20:15:17.966 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step15.jsonl with type dataframe
+2026-11-23 20:15:17.969 | INFO     | DataFlow:rule_based_filter.py:run:803 - Running WatermarkFilter with input_key = raw_content and output_key = watermark_filter_label...
+
+Implementing WatermarkFilter:   0%|          | 0/8 [00:00<?, ?it/s]
+Implementing WatermarkFilter: 100%|██████████| 8/8 [00:00<?, ?it/s]
+2026-11-23 20:15:17.970 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step16.jsonl with type jsonl
+2026-11-23 20:15:17.972 | INFO     | DataFlow:rule_based_filter.py:run:823 - Filtering completed. Total records passing filter: 7.
+2026-11-23 20:15:17.972 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step16.jsonl with type dataframe
+2026-11-23 20:15:17.975 | INFO     | DataFlow:rule_based_filter.py:run:1040 - Running CurlyBracketFilter with input_key = raw_content and output_key = curly_bracket_filter_label...
+
+Implementing CurlyBracketFilter:   0%|          | 0/7 [00:00<?, ?it/s]
+Implementing CurlyBracketFilter: 100%|██████████| 7/7 [00:00<?, ?it/s]
+2026-11-23 20:15:17.976 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step17.jsonl with type jsonl
+2026-11-23 20:15:17.977 | INFO     | DataFlow:rule_based_filter.py:run:1061 - Filtering completed. Total records passing filter: 7.
+2026-11-23 20:15:17.977 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step17.jsonl with type dataframe
+2026-11-23 20:15:17.980 | INFO     | DataFlow:rule_based_filter.py:run:1124 - Running CapitalWordsFilter with input_key = raw_content and output_key = capital_words_filter...
+
+Implementing CapitalWordsFilter:   0%|          | 0/7 [00:00<?, ?it/s]
+Implementing CapitalWordsFilter: 100%|██████████| 7/7 [00:00<?, ?it/s]
+2026-11-23 20:15:17.983 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step18.jsonl with type jsonl
+2026-11-23 20:15:17.984 | INFO     | DataFlow:rule_based_filter.py:run:1153 - Filtering completed. Total records passing filter: 6.
+2026-11-23 20:15:17.984 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step18.jsonl with type dataframe
+2026-11-23 20:15:17.986 | INFO     | DataFlow:rule_based_filter.py:run:1198 - Running LoremIpsumFilter with input_key = raw_content and output_key = loremipsum_filter_label...
+
+Implementing LoremIpsumFilter:   0%|          | 0/6 [00:00<?, ?it/s]
+Implementing LoremIpsumFilter: 100%|██████████| 6/6 [00:00<?, ?it/s]
+2026-11-23 20:15:17.988 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step19.jsonl with type jsonl
+2026-11-23 20:15:17.989 | INFO     | DataFlow:rule_based_filter.py:run:1223 - Filtering completed. Total records passing filter: 6.
+2026-11-23 20:15:17.989 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step19.jsonl with type dataframe
+2026-11-23 20:15:17.991 | INFO     | DataFlow:rule_based_filter.py:run:1268 - Running UniqueWordsFilter with input_key = raw_content and output_key = unique_words_filter...
+
+Implementing UniqueWordsFilter:   0%|          | 0/6 [00:00<?, ?it/s]
+Implementing UniqueWordsFilter: 100%|██████████| 6/6 [00:00<00:00, 5983.32it/s]
+2026-11-23 20:15:17.993 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step20.jsonl with type jsonl
+2026-11-23 20:15:17.994 | INFO     | DataFlow:rule_based_filter.py:run:1297 - Filtering completed. Total records passing filter: 6.
+2026-11-23 20:15:17.994 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step20.jsonl with type dataframe
+2026-11-23 20:15:17.996 | INFO     | DataFlow:rule_based_filter.py:run:1342 - Running CharNumberFilter with input_key = raw_content and output_key = char_number_filter_label...
+
+Implementing CharNumberFilter:   0%|          | 0/6 [00:00<?, ?it/s]
+Implementing CharNumberFilter: 100%|██████████| 6/6 [00:00<?, ?it/s]
+2026-11-23 20:15:17.997 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step21.jsonl with type jsonl
+2026-11-23 20:15:17.998 | INFO     | DataFlow:rule_based_filter.py:run:1366 - Filtering completed. Total records passing filter: 6.
+2026-11-23 20:15:17.998 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step21.jsonl with type dataframe
+2026-11-23 20:15:18.001 | INFO     | DataFlow:rule_based_filter.py:run:1411 - Running LineStartWithBulletpointFilter...
+
+Implementing LineStartWithBulletpointFilter:   0%|          | 0/6 [00:00<?, ?it/s]
+Implementing LineStartWithBulletpointFilter: 100%|██████████| 6/6 [00:00<?, ?it/s]
+2026-11-23 20:15:18.002 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step22.jsonl with type jsonl
+2026-11-23 20:15:18.003 | INFO     | DataFlow:rule_based_filter.py:run:1443 - Filtering completed. Total records passing filter: 6.
+2026-11-23 20:15:18.003 | INFO     | DataFlow:storage.py:read:632 - Reading data from ./cache\dataflow_cache_step_step22.jsonl with type dataframe
+2026-11-23 20:15:18.006 | INFO     | DataFlow:rule_based_filter.py:run:1488 - Running LineWithJavascriptFilter...
+
+Implementing LineWithJavascriptFilter:   0%|          | 0/6 [00:00<?, ?it/s]
+Implementing LineWithJavascriptFilter: 100%|██████████| 6/6 [00:00<?, ?it/s]
+2026-11-23 20:15:18.009 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to ./cache\dataflow_cache_step_step23.jsonl with type jsonl
+2026-11-23 20:15:18.010 | INFO     | DataFlow:rule_based_filter.py:run:1517 - Filtering completed. Total records passing filter: 6.

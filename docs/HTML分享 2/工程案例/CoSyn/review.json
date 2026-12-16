@@ -1,0 +1,79 @@
+{
+  "id": "HTMLChartPipeline_line_3-359",
+  "revision": "86e46e1fd5e754d056169f0fb38f06c6997ff7de",
+  "results": [
+    {
+      "source_index": 1,
+      "published_answer": "2020, 45,000",
+      "recomputed_answers": [
+        "2020, 45,000"
+      ],
+      "calculation": {
+        "peak_year": 2020,
+        "peak": 45000
+      },
+      "verdict": "正确"
+    },
+    {
+      "source_index": 4,
+      "published_answer": "104,500",
+      "recomputed_answers": [
+        "104,500"
+      ],
+      "calculation": {
+        "counts_2010": {
+          "Year": 2010,
+          "ParisFashionWeek": 35000,
+          "NewYorkFashionWeek": 31000,
+          "LondonFashionWeek": 18000,
+          "MilanFashionWeek": 20500
+        },
+        "total": 104500
+      },
+      "verdict": "正确"
+    },
+    {
+      "source_index": 6,
+      "published_answer": "31343.75",
+      "recomputed_answers": [
+        "34687.50"
+      ],
+      "calculation": {
+        "sum": 555000,
+        "years": 16
+      },
+      "verdict": "错误"
+    },
+    {
+      "source_index": 3,
+      "published_answer": "Milan Fashion Week (higher rate)",
+      "recomputed_answers": [
+        "London Fashion Week (higher rate)"
+      ],
+      "calculation": {
+        "relative_growth_percent": {
+          "London": 73.33,
+          "Milan": 55.56
+        }
+      },
+      "verdict": "错误"
+    },
+    {
+      "source_index": 2,
+      "published_answer": "2014-2015",
+      "recomputed_answers": [
+        "2005-2006",
+        "2014-2015",
+        "2015-2016",
+        "2016-2017",
+        "2017-2018",
+        "2018-2019",
+        "2019-2020"
+      ],
+      "calculation": {
+        "max_increase": 1000
+      },
+      "verdict": "命中并列项"
+    }
+  ]
+}

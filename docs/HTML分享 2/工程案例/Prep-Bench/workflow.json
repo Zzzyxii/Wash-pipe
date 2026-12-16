@@ -1,0 +1,46 @@
+{
+  "id": "car_sales_monthly",
+  "name": "Monthly car sales by dealership",
+  "nodes": {
+    "sales": {
+      "kind": "input",
+      "params": {"path": "inputs/input_01.csv"}
+    },
+    "derive": {
+      "kind": "project",
+      "inputs": {"in": "sales"},
+      "params": {"compute": [
+        {"as": "Date", "expr": "pd.to_datetime(dict(year=df['When Sold Year'], month=df['When Sold Month'], day=1))"},
+        {"as": "Total Cars Sold", "expr": "df['Red Cars'] + df['Silver Cars'] + df['Black Cars'] + df['Blue Cars']"}
+      ]}
+    },
+    "monthly": {
+      "kind": "aggregate",
+      "inputs": {"in": "derive"},
+      "params": {
+        "group_keys": ["Date", "Dealership"],
+        "aggs": [
+          {"as": "Total Cars Sold", "func": "sum", "expr": "df['Total Cars Sold']"},
+          {"as": "Red Cars", "func": "sum", "expr": "df['Red Cars']"},
+          {"as": "Silver Cars", "func": "sum", "expr": "df['Silver Cars']"},
+          {"as": "Black Cars", "func": "sum", "expr": "df['Black Cars']"},
+          {"as": "Blue Cars", "func": "sum", "expr": "df['Blue Cars']"}
+        ]
+      }
+    },
+    "ordered": {
+      "kind": "sort",
+      "inputs": {"in": "monthly"},
+      "params": {"order_by": [{"expr": "df['Date']", "asc": true}, {"expr": "df['Dealership']", "asc": true}]}
+    },
+    "save": {
+      "kind": "output",
+      "inputs": {"in": "ordered"},
+      "params": {
+        "path": "output_01.csv",
+        "schema": {"order": ["Total Cars Sold", "Date", "Dealership", "Red Cars", "Silver Cars", "Black Cars", "Blue Cars"]},
+        "datetime_format": {"Date": "%d/%m/%Y"}
+      }
+    }
+  }
+}

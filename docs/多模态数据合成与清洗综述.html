@@ -1,0 +1,2296 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="图文后训练数据合成、清洗、选样与评估的文献和项目综述，含 19 张流程图和实测案例。">
+<title>多模态数据合成与清洗综述</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f1f3ec;
+  --surface: #fffefa;
+  --ink: #17352f;
+  --body: #30443f;
+  --subtle: #526963;
+  --accent: #146756;
+  --line: #dae4dc;
+  --gutter: clamp(16px, 3.1vw, 46px);
+  --sans: "Inter", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif;
+  --heading: "Baskervville", "Noto Serif CJK SC", "Songti SC", "STSong", Georgia, serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 24px;
+}
+
+body {
+  margin: 0;
+  font: 400 16px / 1.85 var(--sans);
+  color: var(--body);
+  background: var(--paper);
+}
+
+body:has(dialog[open]) { overflow: hidden; }
+p { margin: 0 0 1em; }
+p:last-child { margin-bottom: 0; }
+a { color: var(--accent); text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: .12em; }
+
+a:focus-visible, button:focus-visible, summary:focus-visible, [tabindex="0"]:focus-visible {
+  outline: 2px solid #0e7562;
+  outline-offset: 4px;
+}
+
+:target { scroll-margin-top: 20px; }
+
+.skip {
+  position: fixed;
+  z-index: 5;
+  top: 10px;
+  left: 10px;
+  padding: .35em .8em;
+  background: var(--surface);
+  border-radius: 8px;
+  transform: translateY(-150%);
+}
+.skip:focus { transform: none; }
+
+.reading-progress {
+  position: fixed;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: 3px;
+  background: #22846e;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.page {
+  margin: 0 auto;
+  width: min(1330px, calc(100% - 2 * var(--gutter)));
+  padding: clamp(16px, 3vw, 40px) 0 54px;
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.34fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 4vw, 66px);
+  padding: clamp(24px, 4.5vw, 68px);
+  overflow: hidden;
+  border-radius: 26px;
+  color: #eaf6ef;
+  background:
+    radial-gradient(ellipse at 82% -18%, #3d7563 0%, transparent 61%),
+    linear-gradient(132deg, #102c28, #1b493f);
+  box-shadow: 0 16px 38px #142e2621;
+}
+
+.hero::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(#c7e2d825 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: linear-gradient(105deg, transparent 28%, #000 95%);
+  content: "";
+}
+
+.hero-copy, .hero-overview { position: relative; min-width: 0; }
+.hero h1 {
+  margin: clamp(20px, 3vw, 36px) 0 18px;
+  font: 700 clamp(2.05rem, 4.65vw, 4.65rem) / 1.2 var(--heading);
+  letter-spacing: .018em;
+  color: #fffef6;
+}
+
+.hero h1 span { display: block; }
+.hero p { max-width: 38rem; line-height: 1.85; color: #e0eee7; }
+.hero p a { color: #bbf1d7; }
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: .3em .77em;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: 600 .81rem / 1.45 var(--sans);
+  color: var(--accent);
+  background: var(--surface);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.control:hover { background: #e5f1ea; }
+.hero .control {
+  border-color: #b4d7c85c;
+  color: #f0fcf5;
+  background: #d6efe414;
+}
+.hero .control:hover { background: #d6efe42f; }
+.hero a:focus-visible, .hero button:focus-visible { outline-color: #bdf2d7; }
+.toc-shortcut { display: none; }
+
+.hero-overview {
+  padding: 18px 16px 13px;
+  border: 1px solid #f9fff4d2;
+  border-radius: 20px;
+  background: #f3f8f1;
+  color: var(--ink);
+}
+
+.hero-overview h2 {
+  margin: 0 6px 10px;
+  font: 700 clamp(1.01rem, 1.7vw, 1.36rem) / 1.45 var(--sans);
+}
+
+.hero-overview .flow {
+  border-color: transparent;
+  background: transparent;
+  padding: 3px;
+}
+.hero-overview .flow-svg { max-height: 335px; }
+
+.doc-grid {
+  display: grid;
+  grid-template-columns: minmax(190px, 216px) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(22px, 3.3vw, 52px);
+  margin-top: clamp(25px, 3.5vw, 48px);
+}
+
+.sidebar { min-width: 0; position: sticky; top: 22px; }
+.toc {
+  max-height: calc(100dvh - 44px);
+  overflow: auto;
+  padding: 13px 10px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #f9fbf6;
+  scrollbar-width: thin;
+}
+.toc summary {
+  margin: 0 7px 7px;
+  padding: 4px 5px;
+  color: var(--ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.toc ul { padding: 0; margin: 0; list-style: none; }
+.toc li { margin: 2px 0; }
+.toc a {
+  display: block;
+  padding: 6px 9px;
+  border-radius: 6px;
+  font-size: .87rem;
+  font-weight: 550;
+  line-height: 1.48;
+  color: var(--subtle);
+  text-decoration: none;
+}
+.toc a:hover { background: #ebf2ea; color: var(--accent); }
+.toc a[aria-current="location"] { color: #095749; font-weight: 720; background: #dcefe4; }
+.toc .subtopics { margin: 3px 0 8px 11px; padding-left: 5px; border-left: 1px solid #caddce; }
+.toc .subtopics a { font-size: .78rem; padding-left: 8px; }
+.enhanced .toc li[data-chapter]:not(.is-active) > .subtopics { display: none; }
+.toc .to-top { margin-top: 12px; border-top: 1px solid var(--line); border-radius: 0; }
+
+.article {
+  min-width: 0;
+  font-size: clamp(.94rem, 1.23vw, 1.035rem);
+  overflow-wrap: anywhere;
+}
+
+.overview-note {
+  padding: clamp(15px, 2.1vw, 25px) clamp(18px, 2.7vw, 32px);
+  border-left: 3px solid #76ad98;
+  border-radius: 0 12px 12px 0;
+  background: #e8f1e7;
+}
+
+.chapter { margin: 34px 0 46px; }
+.chapter > h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  color: var(--ink);
+  font: 700 clamp(1.6rem, 3vw, 2.32rem) / 1.35 var(--heading);
+}
+.chapter > h2::before {
+  flex: none;
+  width: 4px;
+  height: 1.03em;
+  border-radius: 8px;
+  background: #60a28a;
+  content: "";
+}
+.chapter > .table-wrap { background: var(--surface); }
+
+.method {
+  margin: 0 0 16px;
+  padding: clamp(17px, 2.4vw, 30px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 3px 12px #243b2d08;
+}
+
+.method h3 {
+  margin: 0 0 14px;
+  font: 720 clamp(1.08rem, 1.75vw, 1.43rem) / 1.48 var(--sans);
+  letter-spacing: -.012em;
+  color: var(--ink);
+}
+
+.method-row {
+  display: grid;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  align-items: start;
+  gap: clamp(17px, 2.4vw, 30px);
+}
+.method-row + .method-row { margin-top: 21px; padding-top: 21px; border-top: 1px solid var(--line); }
+.method-copy { min-width: 0; }
+.method > .table-wrap { margin-top: 20px; }
+
+code {
+  padding: .06em .28em;
+  border-radius: 4px;
+  color: #204e43;
+  background: #ebf1e9;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: .88em;
+}
+table code { padding: .05em .18em; }
+
+.flow {
+  min-width: 0;
+  margin: 0;
+  padding: 9px 12px 12px;
+  border: 1px solid #d9e7dd;
+  border-radius: 12px;
+  background: #f4f8f2;
+}
+.flow-actions { min-height: 28px; display: flex; justify-content: flex-end; padding: 0 0 3px; }
+.flow-zoom {
+  padding: .2em .56em;
+  border: 1px solid #d0e2d5;
+  border-radius: 6px;
+  color: #216153;
+  background: #fafff7;
+  font: 650 .72rem / 1.42 var(--sans);
+  cursor: pointer;
+}
+.flow-zoom:hover { background: #e1f0e8; }
+.flow-zoom span { padding-left: 3px; }
+.flow-svg {
+  display: block;
+  width: var(--natural-width);
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.flow-svg text { font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+
+.table-wrap {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  scrollbar-width: thin;
+}
+table {
+  width: 100%;
+  min-width: 490px;
+  border-collapse: collapse;
+  font-size: .92em;
+  line-height: 1.64;
+  text-align: left;
+}
+th, td { padding: 11px 13px; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font-weight: 700; color: #1a493e; background: #e5efe6; }
+th:first-child, td:first-child { min-width: 92px; }
+th[style*="right"], td[style*="right"] { text-align: right; white-space: nowrap; }
+td:first-child { color: var(--ink); font-weight: 600; }
+tbody tr:nth-child(even) { background: #f7faf4; }
+tbody tr:last-child td { border-bottom: 0; }
+
+.zoom-dialog {
+  width: min(1080px, calc(100% - 26px));
+  max-height: calc(100dvh - 26px);
+  padding: 0;
+  border: 1px solid #d7e6dc;
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 25px 90px #0b272b4d;
+}
+.zoom-dialog::backdrop { background: #102e2ac4; }
+.zoom-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+.zoom-title { margin: 0; font-size: 1rem; font-weight: 700; }
+.zoom-header form { margin: 0; }
+.zoom-content { padding: clamp(12px, 3.5vw, 38px); overflow: auto; background: #f4f8f2; }
+.zoom-content .flow-svg { width: max(100%, var(--natural-width)); max-width: 860px; }
+
+@media (max-width: 920px) {
+  .doc-grid { display: block; }
+  .sidebar { position: static; margin-bottom: 19px; }
+  .toc { max-height: none; }
+  .toc-shortcut { display: inline-flex; }
+}
+
+@media (max-width: 680px) {
+  .hero, .method-row { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding: 22px 18px; gap: 22px; border-radius: 18px; }
+  .hero h1 { margin-top: 18px; font-size: clamp(1.8rem, 8vw, 3.15rem); }
+  .hero-overview { padding-inline: 9px; }
+  .hero-overview .flow-svg { max-height: 280px; }
+  .chapter { margin: 27px 0 33px; }
+  .method { border-radius: 12px; }
+  .flow { padding-inline: 6px; }
+  .zoom-content .flow-svg { min-width: min(580px, var(--natural-width)); max-width: 860px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+@page { margin: 15mm; }
+@media print {
+  :root { --surface: #fff; --paper: #fff; --body: #1c2b27; }
+  body, .page { margin: 0; padding: 0; width: 100%; }
+  .sidebar, .toolbar, .flow-actions, .reading-progress, .skip, .zoom-dialog { display: none !important; }
+  .hero { padding: 0; box-shadow: none; color: var(--ink); background: #fff; break-inside: avoid; }
+  .hero::before { display: none; }
+  .hero h1 { color: var(--ink); font-size: 31pt; }
+  .hero p, .hero p a { color: var(--body); }
+  .doc-grid { display: block; margin-top: 18px; }
+  .article { font-size: 10pt; }
+  .method { padding: 12px; box-shadow: none; }
+  .method h3, .chapter h2 { break-after: avoid; }
+  .flow { break-inside: avoid; }
+  .flow-svg { max-height: 122mm; }
+  .table-wrap { overflow: visible; }
+  table { min-width: 0; }
+  tr { break-inside: avoid; }
+  a { color: var(--accent); }
+}
+
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#article">跳到正文</a>
+<div class="reading-progress" aria-hidden="true"></div>
+<div class="page">
+<header class="hero">
+  <div class="hero-copy">
+    <div class="toolbar">
+      <a class="control toc-shortcut" href="#toc">目录</a>
+      <a class="control" href="多模态数据合成与清洗综述.md">Markdown 原文</a>
+      <button class="control" type="button" data-print hidden>打印／PDF</button>
+    </div>
+    <h1><span>多模态数据合成</span><span>与清洗综述</span></h1>
+    <p>视觉语言模型的后训练需要把原始素材转成可学习的监督，例如图像描述、视觉问答、定位指令或多轮对话。合成扩展数据覆盖的能力，清洗检查样本提供的证据和标签，选样与配比决定模型在训练中看到什么。本文以图像、图表和文档的监督微调（SFT）为主，引用项目截至 2026 年 11 月 23 日整理的代表性论文、开源工程和样本实测。 <a href="HTML分享 2/调研/公开链路检索.md">公开链路检索</a> · <a href="HTML分享 2/调研/2026年多模态后训练数据文献补充.md">2026 年文献补充</a></p>
+  </div>
+  <section class="hero-overview" aria-labelledby="图文样本从素材到训练">
+    <h2 id="图文样本从素材到训练">图文样本从素材到训练</h2>
+    <figure class="flow" data-title="图文样本从素材到训练流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大图文样本从素材到训练流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 287.63 332.36" class="flow-svg" style="--natural-width: 446px" role="img" aria-label="图文样本从素材到训练流程图">
+<title>图文样本从素材到训练流程图</title><desc>“原始素材与任务定义”进入“生成候选监督”。“生成候选监督”进入“检查素材、证据和答案”。“检查素材、证据和答案”在“通过”时进入“去重、选样与配比”。“检查素材、证据和答案”在“失败”时进入“记录原因或返工”。“去重、选样与配比”进入“导出训练数据”。“导出训练数据”进入“同预算训练与分任务评估”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 323.72)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M180.93,-282.15C180.93,-278.47 180.93,-274.45 180.93,-270.49" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="183.27,-270.6 180.93,-263.9 178.58,-270.6 183.27,-270.6" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M180.93,-228.72C180.93,-225.04 180.93,-221.02 180.93,-217.06" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="183.27,-217.17 180.93,-210.47 178.58,-217.17 183.27,-217.17" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M157.48,-175.31C143.69,-166.08 126.1,-154.31 111.26,-144.38" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="112.63,-142.47 105.76,-140.7 110.02,-146.37 112.63,-142.47" />
+<text text-anchor="middle" x="153.43" y="-155.72" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">通过</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M188.81,-175.48C193.1,-167.03 198.49,-156.42 203.26,-147.04" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="205.3,-148.2 206.25,-141.16 201.12,-146.07 205.3,-148.2" />
+<text text-anchor="middle" x="212.43" y="-155.72" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">失败</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M80.93,-106.36C80.93,-102.68 80.93,-98.66 80.93,-94.7" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="83.27,-94.81 80.93,-88.11 78.58,-94.81 83.27,-94.81" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M80.93,-52.93C80.93,-49.25 80.93,-45.23 80.93,-41.27" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="83.27,-41.38 80.93,-34.68 78.58,-41.38 83.27,-41.38" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M238.29,-315.08C238.29,-315.08 123.56,-315.08 123.56,-315.08 118.16,-315.08 112.75,-309.68 112.75,-304.27 112.75,-304.27 112.75,-293.46 112.75,-293.46 112.75,-288.06 118.16,-282.65 123.56,-282.65 123.56,-282.65 238.29,-282.65 238.29,-282.65 243.7,-282.65 249.1,-288.06 249.1,-293.46 249.1,-293.46 249.1,-304.27 249.1,-304.27 249.1,-309.68 243.7,-315.08 238.29,-315.08" />
+<text text-anchor="middle" x="180.93" y="-296.46" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">原始素材与任务定义</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M219.17,-261.65C219.17,-261.65 142.69,-261.65 142.69,-261.65 137.28,-261.65 131.88,-256.25 131.88,-250.84 131.88,-250.84 131.88,-240.03 131.88,-240.03 131.88,-234.63 137.28,-229.22 142.69,-229.22 142.69,-229.22 219.17,-229.22 219.17,-229.22 224.57,-229.22 229.98,-234.63 229.98,-240.03 229.98,-240.03 229.98,-250.84 229.98,-250.84 229.98,-256.25 224.57,-261.65 219.17,-261.65" />
+<text text-anchor="middle" x="180.93" y="-243.03" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">生成候选监督</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M244.67,-208.22C244.67,-208.22 117.19,-208.22 117.19,-208.22 111.78,-208.22 106.38,-202.82 106.38,-197.41 106.38,-197.41 106.38,-186.6 106.38,-186.6 106.38,-181.2 111.78,-175.79 117.19,-175.79 117.19,-175.79 244.67,-175.79 244.67,-175.79 250.07,-175.79 255.48,-181.2 255.48,-186.6 255.48,-186.6 255.48,-197.41 255.48,-197.41 255.48,-202.82 250.07,-208.22 244.67,-208.22" />
+<text text-anchor="middle" x="180.93" y="-189.6" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">检查素材、证据和答案</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M131.91,-139.29C131.91,-139.29 29.94,-139.29 29.94,-139.29 24.53,-139.29 19.13,-133.88 19.13,-128.48 19.13,-128.48 19.13,-117.67 19.13,-117.67 19.13,-112.27 24.53,-106.86 29.94,-106.86 29.94,-106.86 131.91,-106.86 131.91,-106.86 137.32,-106.86 142.72,-112.27 142.72,-117.67 142.72,-117.67 142.72,-128.48 142.72,-128.48 142.72,-133.88 137.32,-139.29 131.91,-139.29" />
+<text text-anchor="middle" x="80.93" y="-120.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">去重、选样与配比</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M259.54,-139.29C259.54,-139.29 170.31,-139.29 170.31,-139.29 164.91,-139.29 159.5,-133.88 159.5,-128.48 159.5,-128.48 159.5,-117.67 159.5,-117.67 159.5,-112.27 164.91,-106.86 170.31,-106.86 170.31,-106.86 259.54,-106.86 259.54,-106.86 264.95,-106.86 270.35,-112.27 270.35,-117.67 270.35,-117.67 270.35,-128.48 270.35,-128.48 270.35,-133.88 264.95,-139.29 259.54,-139.29" />
+<text text-anchor="middle" x="214.93" y="-120.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">记录原因或返工</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M119.17,-85.86C119.17,-85.86 42.69,-85.86 42.69,-85.86 37.28,-85.86 31.88,-80.45 31.88,-75.05 31.88,-75.05 31.88,-64.24 31.88,-64.24 31.88,-58.83 37.28,-53.43 42.69,-53.43 42.69,-53.43 119.17,-53.43 119.17,-53.43 124.57,-53.43 129.98,-58.83 129.98,-64.24 129.98,-64.24 129.98,-75.05 129.98,-75.05 129.98,-80.45 124.57,-85.86 119.17,-85.86" />
+<text text-anchor="middle" x="80.93" y="-67.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">导出训练数据</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M151.04,-32.43C151.04,-32.43 10.81,-32.43 10.81,-32.43 5.41,-32.43 0,-27.02 0,-21.62 0,-21.62 0,-10.81 0,-10.81 0,-5.41 5.41,0 10.81,0 10.81,0 151.04,0 151.04,0 156.45,0 161.85,-5.41 161.85,-10.81 161.85,-10.81 161.85,-21.62 161.85,-21.62 161.85,-27.02 156.45,-32.43 151.04,-32.43" />
+<text text-anchor="middle" x="80.93" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">同预算训练与分任务评估</text>
+</g>
+</g>
+</svg></div>
+</figure>
+  </section>
+</header>
+<div class="doc-grid">
+  <aside class="sidebar">
+    <details class="toc" id="toc" open>
+      <summary>目录</summary>
+      <nav aria-label="章节目录">
+        <ul><li data-chapter><a href="#图文样本从素材到训练" data-target="图文样本从素材到训练">流程总览</a></li><li data-chapter><a href="#从素材构造训练监督" data-target="从素材构造训练监督">合成方案</a><ul class="subtopics"><li><a href="#llava-用已有视觉标注生成指令" data-target="llava-用已有视觉标注生成指令">LLaVA 用已有视觉标注生成指令</a></li><li><a href="#dataflow-mm-把真实图像中的区域绑定到推理" data-target="dataflow-mm-把真实图像中的区域绑定到推理">DataFlow-MM 把真实图像中的区域绑定到推理</a></li><li><a href="#qwen25-vl-用拒绝采样收集推理回答" data-target="qwen25-vl-用拒绝采样收集推理回答">Qwen2.5-VL 用拒绝采样收集推理回答</a></li><li><a href="#cosyn-与-chartnet-用可渲染结构构造图表问答" data-target="cosyn-与-chartnet-用可渲染结构构造图表问答">CoSyn 与 ChartNet 用可渲染结构构造图表问答</a></li><li><a href="#视频与音频监督保留时空证据" data-target="视频与音频监督保留时空证据">视频与音频监督保留时空证据</a></li></ul></li><li data-chapter><a href="#清洗依据与常见误差" data-target="清洗依据与常见误差">清洗方案</a><ul class="subtopics"><li><a href="#data-juicer-检查媒体规格" data-target="data-juicer-检查媒体规格">Data-Juicer 检查媒体规格</a></li><li><a href="#nemo-curator-从图像入库到质量筛查" data-target="nemo-curator-从图像入库到质量筛查">NeMo Curator 从图像入库到质量筛查</a></li><li><a href="#clip-粗筛与视觉依赖检查" data-target="clip-粗筛与视觉依赖检查">CLIP 粗筛与视觉依赖检查</a></li><li><a href="#答案校验与训练格式导出" data-target="答案校验与训练格式导出">答案校验与训练格式导出</a></li><li><a href="#近重复素材与重复监督" data-target="近重复素材与重复监督">近重复素材与重复监督</a></li></ul></li><li data-chapter><a href="#选样与配比" data-target="选样与配比">选样与配比</a><ul class="subtopics"><li><a href="#onceselect-在训练前控制冗余" data-target="onceselect-在训练前控制冗余">OnceSelect 在训练前控制冗余</a></li><li><a href="#mmfinereason-按试答难度构造子集" data-target="mmfinereason-按试答难度构造子集">MMFineReason 按试答难度构造子集</a></li><li><a href="#dataflex-在训练中调整样本和领域权重" data-target="dataflex-在训练中调整样本和领域权重">DataFlex 在训练中调整样本和领域权重</a></li></ul></li><li data-chapter><a href="#工程项目对照" data-target="工程项目对照">工程对照</a></li><li data-chapter><a href="#怎样验证筛选结果与训练收益" data-target="怎样验证筛选结果与训练收益">训练收益验证</a><ul class="subtopics"><li><a href="#datacomp-vlm-的过滤与配比对照" data-target="datacomp-vlm-的过滤与配比对照">DataComp-VLM 的过滤与配比对照</a></li><li><a href="#dataprep-bench-用训练前指标预测效用" data-target="dataprep-bench-用训练前指标预测效用">DataPrep-Bench 用训练前指标预测效用</a></li></ul></li><li data-chapter><a href="#与-wash-项目的衔接" data-target="与-wash-项目的衔接">wash 实跑与试点</a><ul class="subtopics"><li><a href="#已实跑的-ray-data-规则流水线" data-target="已实跑的-ray-data-规则流水线">已实跑的 Ray Data 规则流水线</a></li><li><a href="#拟议的图表问答试点" data-target="拟议的图表问答试点">拟议的图表问答试点</a></li></ul></li></ul>
+        <a class="to-top" href="#top">返回顶部 ↑</a>
+      </nav>
+    </details>
+  </aside>
+  <main class="article" id="article" tabindex="-1">
+    <section class="overview-note" aria-labelledby="图文样本从素材到训练"><p>一条视觉问答在候选阶段需要绑定原始素材标识、模型实际读到的图片、问题和候选答案。图表题可加上源表与计算依据，定位题可加上页码或坐标。清洗时保留原始回答、标准化后的答案、各项判据与去留结果。通过验收的训练记录可以只导出加载器所需的消息和媒体字段，再用样本标识回查完整证据。 <a href="HTML分享 2/工程案例/README.md#dataflow-图文问答与-sft-导出">DataFlow SFT 导出与核验</a> · <a href="HTML分享 2/工程案例/CoSyn/README.md">CoSyn 底表复算</a></p></section>
+    <section class="chapter" aria-labelledby="从素材构造训练监督"><h2 id="从素材构造训练监督">从素材构造训练监督</h2>
+
+<section class="method" aria-labelledby="llava-用已有视觉标注生成指令"><h3 id="llava-用已有视觉标注生成指令">LLaVA 用已有视觉标注生成指令</h3>
+<div class="method-row"><div class="method-copy"><p>LLaVA 把图像描述和目标框转成文本证据，让 GPT-4 为同一张图生成对话、详细描述和推理问答。生成内容所依据的视觉信息取决于原有描述和框的覆盖。对文档也可以用相似做法，把页面、OCR 和已有问题一起用于答案改写，保留页码或版面区域供复核。 <a href="https://arxiv.org/abs/2304.08485" rel="noopener noreferrer" target="_blank">LLaVA 论文</a> · <a href="https://arxiv.org/html/2412.10302#S3.SS3" rel="noopener noreferrer" target="_blank">DeepSeek-VL2 报告 §3.3</a></p>
+<p>这类方法的主要成本在已有视觉标注和教师生成。若描述与框只标注了物体类别，就适合以这些类别为依据构造问题。涉及颜色、数量或细粒度关系的回答，需要回到图像或更详细的标注核对。 <a href="https://arxiv.org/abs/2304.08485" rel="noopener noreferrer" target="_blank">LLaVA 论文与示例</a></p></div><figure class="flow" data-title="LLaVA 用已有视觉标注生成指令流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大LLaVA 用已有视觉标注生成指令流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 196.38 255.43" class="flow-svg" style="--natural-width: 305px" role="img" aria-label="LLaVA 用已有视觉标注生成指令流程图">
+<title>LLaVA 用已有视觉标注生成指令流程图</title><desc>“图像描述与目标框”进入“转成文本证据与任务提示”。“转成文本证据与任务提示”进入“GPT-4 生成指令和回答”。“GPT-4 生成指令和回答”进入“对话、细节描述、推理问答”。“对话、细节描述、推理问答”进入“按图像 ID 关联原图用于 SFT”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 246.79)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M89.55,-205.3C89.55,-202.23 89.55,-198.95 89.55,-195.68" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="91.9,-195.76 89.55,-189.06 87.21,-195.76 91.9,-195.76" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M89.55,-153.87C89.55,-150.8 89.55,-147.52 89.55,-144.25" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="91.9,-144.33 89.55,-137.63 87.21,-144.33 91.9,-144.33" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M89.55,-102.44C89.55,-99.37 89.55,-96.09 89.55,-92.82" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="91.9,-92.9 89.55,-86.2 87.21,-92.9 91.9,-92.9" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M89.55,-51.01C89.55,-47.94 89.55,-44.66 89.55,-41.39" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="91.9,-41.47 89.55,-34.77 87.21,-41.47 91.9,-41.47" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M140.54,-238.15C140.54,-238.15 38.56,-238.15 38.56,-238.15 33.16,-238.15 27.75,-232.75 27.75,-227.34 27.75,-227.34 27.75,-216.53 27.75,-216.53 27.75,-211.12 33.16,-205.72 38.56,-205.72 38.56,-205.72 140.54,-205.72 140.54,-205.72 145.94,-205.72 151.35,-211.12 151.35,-216.53 151.35,-216.53 151.35,-227.34 151.35,-227.34 151.35,-232.75 145.94,-238.15 140.54,-238.15" />
+<text text-anchor="middle" x="89.55" y="-219.53" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">图像描述与目标框</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M159.66,-186.72C159.66,-186.72 19.44,-186.72 19.44,-186.72 14.03,-186.72 8.62,-181.31 8.62,-175.91 8.62,-175.91 8.62,-165.1 8.62,-165.1 8.62,-159.69 14.03,-154.29 19.44,-154.29 19.44,-154.29 159.66,-154.29 159.66,-154.29 165.07,-154.29 170.47,-159.69 170.47,-165.1 170.47,-165.1 170.47,-175.91 170.47,-175.91 170.47,-181.31 165.07,-186.72 159.66,-186.72" />
+<text text-anchor="middle" x="89.55" y="-168.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">转成文本证据与任务提示</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M152.54,-135.29C152.54,-135.29 26.56,-135.29 26.56,-135.29 21.16,-135.29 15.75,-129.88 15.75,-124.48 15.75,-124.48 15.75,-113.67 15.75,-113.67 15.75,-108.26 21.16,-102.86 26.56,-102.86 26.56,-102.86 152.54,-102.86 152.54,-102.86 157.94,-102.86 163.35,-108.26 163.35,-113.67 163.35,-113.67 163.35,-124.48 163.35,-124.48 163.35,-129.88 157.94,-135.29 152.54,-135.29" />
+<text text-anchor="middle" x="89.55" y="-116.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">GPT-4 生成指令和回答</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M166.04,-83.86C166.04,-83.86 13.06,-83.86 13.06,-83.86 7.66,-83.86 2.25,-78.45 2.25,-73.05 2.25,-73.05 2.25,-62.24 2.25,-62.24 2.25,-56.83 7.66,-51.43 13.06,-51.43 13.06,-51.43 166.04,-51.43 166.04,-51.43 171.44,-51.43 176.85,-56.83 176.85,-62.24 176.85,-62.24 176.85,-73.05 176.85,-73.05 176.85,-78.45 171.44,-83.86 166.04,-83.86" />
+<text text-anchor="middle" x="89.55" y="-65.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">对话、细节描述、推理问答</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M168.29,-32.43C168.29,-32.43 10.81,-32.43 10.81,-32.43 5.41,-32.43 0,-27.02 0,-21.62 0,-21.62 0,-10.81 0,-10.81 0,-5.41 5.41,0 10.81,0 10.81,0 168.29,0 168.29,0 173.69,0 179.1,-5.41 179.1,-10.81 179.1,-10.81 179.1,-21.62 179.1,-21.62 179.1,-27.02 173.69,-32.43 168.29,-32.43" />
+<text text-anchor="middle" x="89.55" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按图像 ID 关联原图用于 SFT</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="dataflow-mm-把真实图像中的区域绑定到推理"><h3 id="dataflow-mm-把真实图像中的区域绑定到推理">DataFlow-MM 把真实图像中的区域绑定到推理</h3>
+<div class="method-row"><div class="method-copy"><p>直接以图片为输入，可以让视觉语言模型生成问答、区域描述或推理过程。DataFlow-MM 的 <code>ImageGCoTPipeline</code> 以图片、问题和已知答案为输入。第一轮生成推理与物体关键词，随后用同一套推理服务定位这些物体，再把坐标写入清理后的推理文本。各步经 <code>FileStorage</code> 保存中间字段，最终生成 <code>gcot</code>。 <a href="HTML分享 2/工程代码/DataFlow-MM/dataflow/statics/pipelines/api_pipelines/image_gcot_api_pipeline.py">DataFlow-MM 管线源码</a> · <a href="HTML分享 2/调研/DataFlow-MM补充调研.md">算子调研</a></p>
+<p>例如问「哪个物体在书的右边」，模型需要给出书和被指物体的位置。如果答案正确却绑定到另一件同类物体，应按定位错误处理。提示词版本、图片缩放方式和框的坐标系决定了这条样本能否复核。 <a href="HTML分享 2/工程代码/DataFlow-MM/dataflow/statics/pipelines/api_pipelines/image_gcot_api_pipeline.py">DataFlow-MM 管线源码</a></p></div><figure class="flow" data-title="DataFlow-MM 把真实图像中的区域绑定到推理流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大DataFlow-MM 把真实图像中的区域绑定到推理流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 364.00 420.04" class="flow-svg" style="--natural-width: 565px" role="img" aria-label="DataFlow-MM 把真实图像中的区域绑定到推理流程图">
+<title>DataFlow-MM 把真实图像中的区域绑定到推理流程图</title><desc>“图片、问题与已知答案”进入“PromptTemplatedVQAGenerator 生成推理”。“PromptTemplatedVQAGenerator 生成推理”进入“FunctionalRefiner 提取推理正文”。“PromptTemplatedVQAGenerator 生成推理”进入“FunctionalRefiner 提取物体关键词”。“图片、问题与已知答案”在“原图”时进入“VLMBBoxGenerator 对关键词定位”。“FunctionalRefiner 提取物体关键词”进入“VLMBBoxGenerator 对关键词定位”。“FunctionalRefiner 提取推理正文”进入“把目标坐标写回推理正文”。“VLMBBoxGenerator 对关键词定位”进入“把目标坐标写回推理正文”。“把目标坐标写回推理正文”进入“输出 gcot 字段”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 411.4)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M255.69,-369.89C251.01,-365.43 245.74,-360.43 240.46,-355.41" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="242.1,-353.74 235.63,-350.82 238.87,-357.14 242.1,-353.74" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M292.81,-369.98C305.82,-360.16 320.18,-349.33 320.18,-349.33 320.18,-349.33 320.18,-210.47 320.18,-210.47 320.18,-210.47 277.28,-170.63 249.76,-145.05" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="251.66,-143.62 245.15,-140.78 248.47,-147.06 251.66,-143.62" />
+<text text-anchor="middle" x="330.68" y="-278.08" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">原图</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M168.85,-297.72C142.34,-280.85 112.18,-261.65 112.18,-261.65 112.18,-261.65 106.52,-233.14 101.74,-208.99" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="104.05,-208.62 100.45,-202.5 99.45,-209.53 104.05,-208.62" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M210.49,-297.96C211.29,-289.42 212.19,-279.71 213.04,-270.59" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="215.38,-270.81 213.67,-263.92 210.71,-270.37 215.38,-270.81" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M97.84,-148.89C99.6,-132.38 101.89,-110.85 103.63,-94.56" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="105.95,-94.86 104.33,-87.95 101.29,-94.36 105.95,-94.86" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M218.64,-210.15C220.48,-191.59 222.98,-166.38 224.8,-148.05" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="227.12,-148.39 225.45,-141.5 222.45,-147.93 227.12,-148.39" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M190.21,-106.36C177.66,-101.03 163.51,-95.02 150.45,-89.47" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="151.69,-87.44 144.61,-86.98 149.86,-91.76 151.69,-87.44" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M106.18,-52.93C106.18,-49.25 106.18,-45.23 106.18,-41.27" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="108.52,-41.38 106.18,-34.68 103.83,-41.38 108.52,-41.38" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M335.92,-402.76C335.92,-402.76 208.43,-402.76 208.43,-402.76 203.03,-402.76 197.62,-397.36 197.62,-391.95 197.62,-391.95 197.62,-381.14 197.62,-381.14 197.62,-375.74 203.03,-370.33 208.43,-370.33 208.43,-370.33 335.92,-370.33 335.92,-370.33 341.32,-370.33 346.73,-375.74 346.73,-381.14 346.73,-381.14 346.73,-391.95 346.73,-391.95 346.73,-397.36 341.32,-402.76 335.92,-402.76" />
+<text text-anchor="middle" x="272.18" y="-384.14" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">图片、问题与已知答案</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M299.23,-349.33C299.23,-349.33 117.12,-349.33 117.12,-349.33 111.12,-349.33 105.13,-343.33 105.13,-337.33 105.13,-337.33 105.13,-310.15 105.13,-310.15 105.13,-304.15 111.13,-298.15 117.13,-298.15 117.13,-298.15 299.23,-298.15 299.23,-298.15 305.23,-298.15 311.23,-304.15 311.23,-310.15 311.23,-310.15 311.23,-337.33 311.23,-337.33 311.23,-343.33 305.23,-349.33 299.23,-349.33" />
+<text text-anchor="middle" x="208.18" y="-330.71" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">PromptTemplatedVQAGenerator</text>
+<text text-anchor="middle" x="208.18" y="-311.96" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">生成推理</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M178.35,-200.47C178.35,-200.47 12,-200.47 12,-200.47 6,-200.47 0,-194.47 0,-188.47 0,-188.47 0,-161.29 0,-161.29 0,-155.29 6,-149.29 12,-149.29 12,-149.29 178.35,-149.29 178.35,-149.29 184.35,-149.29 190.35,-155.29 190.35,-161.29 190.35,-161.29 190.35,-188.47 190.35,-188.47 190.35,-194.47 184.35,-200.47 178.35,-200.47" />
+<text text-anchor="middle" x="95.18" y="-181.85" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">FunctionalRefiner 提取推理正</text>
+<text text-anchor="middle" x="95.18" y="-163.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">文</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M299.35,-261.65C299.35,-261.65 133,-261.65 133,-261.65 127,-261.65 121,-255.65 121,-249.65 121,-249.65 121,-222.47 121,-222.47 121,-216.47 127,-210.47 133,-210.47 133,-210.47 299.35,-210.47 299.35,-210.47 305.35,-210.47 311.35,-216.47 311.35,-222.47 311.35,-222.47 311.35,-249.65 311.35,-249.65 311.35,-255.65 305.35,-261.65 299.35,-261.65" />
+<text text-anchor="middle" x="216.18" y="-243.03" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">FunctionalRefiner 提取物体关</text>
+<text text-anchor="middle" x="216.18" y="-224.28" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">键词</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M322.42,-139.29C322.42,-139.29 131.94,-139.29 131.94,-139.29 126.53,-139.29 121.13,-133.88 121.13,-128.48 121.13,-128.48 121.13,-117.67 121.13,-117.67 121.13,-112.27 126.53,-106.86 131.94,-106.86 131.94,-106.86 322.42,-106.86 322.42,-106.86 327.82,-106.86 333.23,-112.27 333.23,-117.67 333.23,-117.67 333.23,-128.48 333.23,-128.48 333.23,-133.88 327.82,-139.29 322.42,-139.29" />
+<text text-anchor="middle" x="227.18" y="-120.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">VLMBBoxGenerator 对关键词定位</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M176.29,-85.86C176.29,-85.86 36.06,-85.86 36.06,-85.86 30.66,-85.86 25.25,-80.45 25.25,-75.05 25.25,-75.05 25.25,-64.24 25.25,-64.24 25.25,-58.83 30.66,-53.43 36.06,-53.43 36.06,-53.43 176.29,-53.43 176.29,-53.43 181.7,-53.43 187.1,-58.83 187.1,-64.24 187.1,-64.24 187.1,-75.05 187.1,-75.05 187.1,-80.45 181.7,-85.86 176.29,-85.86" />
+<text text-anchor="middle" x="106.18" y="-67.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">把目标坐标写回推理正文</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M147.04,-32.43C147.04,-32.43 65.31,-32.43 65.31,-32.43 59.91,-32.43 54.5,-27.02 54.5,-21.62 54.5,-21.62 54.5,-10.81 54.5,-10.81 54.5,-5.41 59.91,0 65.31,0 65.31,0 147.04,0 147.04,0 152.45,0 157.85,-5.41 157.85,-10.81 157.85,-10.81 157.85,-21.62 157.85,-21.62 157.85,-27.02 152.45,-32.43 147.04,-32.43" />
+<text text-anchor="middle" x="106.18" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">输出 gcot 字段</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="qwen25-vl-用拒绝采样收集推理回答"><h3 id="qwen25-vl-用拒绝采样收集推理回答">Qwen2.5-VL 用拒绝采样收集推理回答</h3>
+<div class="method-row"><div class="method-copy"><p>Qwen2.5-VL 报告披露了在部分视觉问答、数学和代码任务中用拒绝采样收集推理回答的做法。下面按报告的公开信息画出基本流程。不同领域可以用相应规则或奖励模型判断候选，保留下来的回答成为后训练监督。复现时需要登记教师模型、每题候选数、判据版本和通过率。 <a href="https://arxiv.org/html/2502.13923v1#S2.SS3" rel="noopener noreferrer" target="_blank">Qwen2.5-VL 报告 §2.3</a></p></div><figure class="flow" data-title="Qwen2.5-VL 用拒绝采样收集推理回答流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大Qwen2.5-VL 用拒绝采样收集推理回答流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 249.93 330.11" class="flow-svg" style="--natural-width: 388px" role="img" aria-label="Qwen2.5-VL 用拒绝采样收集推理回答流程图">
+<title>Qwen2.5-VL 用拒绝采样收集推理回答流程图</title><desc>“按任务领域整理问题与可用证据”进入“教师模型为每题采样候选推理与答案”。“教师模型为每题采样候选推理与答案”进入“领域规则或奖励模型评估候选”。“领域规则或奖励模型评估候选”进入“候选通过判据？”。“候选通过判据？”在“通过”时进入“收集为后训练回答”。“候选通过判据？”在“未通过”时进入“拒绝该候选”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 321.47)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M121.8,-279.96C121.8,-276.28 121.8,-272.22 121.8,-268.09" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="124.15,-268.16 121.8,-261.46 119.46,-268.17 124.15,-268.16" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M121.8,-207.73C121.8,-203.9 121.8,-199.96 121.8,-196.15" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="124.15,-196.18 121.8,-189.48 119.46,-196.18 124.15,-196.18" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M121.8,-154.32C121.8,-150.75 121.8,-146.8 121.8,-142.71" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="124.15,-142.77 121.8,-136.07 119.46,-142.77 124.15,-142.77" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M102.82,-74.05C94.7,-62.81 85.35,-49.84 77.62,-39.14" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="79.71,-38.02 73.89,-33.96 75.9,-40.77 79.71,-38.02" />
+<text text-anchor="middle" x="102.3" y="-48.86" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">通过</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M140.77,-74.51C149.03,-63.25 158.62,-50.18 166.55,-39.37" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="168.32,-40.91 170.39,-34.12 164.54,-38.14 168.32,-40.91" />
+<text text-anchor="middle" x="178.55" y="-48.86" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">未通过</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M211.04,-312.83C211.04,-312.83 32.56,-312.83 32.56,-312.83 27.16,-312.83 21.75,-307.43 21.75,-302.02 21.75,-302.02 21.75,-291.21 21.75,-291.21 21.75,-285.81 27.16,-280.4 32.56,-280.4 32.56,-280.4 211.04,-280.4 211.04,-280.4 216.45,-280.4 221.85,-285.81 221.85,-291.21 221.85,-291.21 221.85,-302.02 221.85,-302.02 221.85,-307.43 216.45,-312.83 211.04,-312.83" />
+<text text-anchor="middle" x="121.8" y="-294.21" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按任务领域整理问题与可用证据</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M209.85,-259.4C209.85,-259.4 33.75,-259.4 33.75,-259.4 27.75,-259.4 21.75,-253.4 21.75,-247.4 21.75,-247.4 21.75,-220.22 21.75,-220.22 21.75,-214.22 27.75,-208.22 33.75,-208.22 33.75,-208.22 209.85,-208.22 209.85,-208.22 215.85,-208.22 221.85,-214.22 221.85,-220.22 221.85,-220.22 221.85,-247.4 221.85,-247.4 221.85,-253.4 215.85,-259.4 209.85,-259.4" />
+<text text-anchor="middle" x="121.8" y="-240.78" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">教师模型为每题采样候选推理与</text>
+<text text-anchor="middle" x="121.8" y="-222.03" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">答案</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M204.67,-187.22C204.67,-187.22 38.94,-187.22 38.94,-187.22 33.53,-187.22 28.13,-181.82 28.13,-176.41 28.13,-176.41 28.13,-165.6 28.13,-165.6 28.13,-160.2 33.53,-154.79 38.94,-154.79 38.94,-154.79 204.67,-154.79 204.67,-154.79 210.07,-154.79 215.48,-160.2 215.48,-165.6 215.48,-165.6 215.48,-176.41 215.48,-176.41 215.48,-181.82 210.07,-187.22 204.67,-187.22" />
+<text text-anchor="middle" x="121.8" y="-168.6" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">领域规则或奖励模型评估候选</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="121.8,-133.79 10.95,-101.36 121.8,-68.93 232.65,-101.36 121.8,-133.79" />
+<text text-anchor="middle" x="121.8" y="-98.96" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">候选通过判据？</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M112.79,-32.43C112.79,-32.43 10.81,-32.43 10.81,-32.43 5.41,-32.43 0,-27.02 0,-21.62 0,-21.62 0,-10.81 0,-10.81 0,-5.41 5.41,0 10.81,0 10.81,0 112.79,0 112.79,0 118.19,0 123.6,-5.41 123.6,-10.81 123.6,-10.81 123.6,-21.62 123.6,-21.62 123.6,-27.02 118.19,-32.43 112.79,-32.43" />
+<text text-anchor="middle" x="61.8" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">收集为后训练回答</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M214.67,-32.43C214.67,-32.43 150.94,-32.43 150.94,-32.43 145.53,-32.43 140.12,-27.02 140.12,-21.62 140.12,-21.62 140.12,-10.81 140.12,-10.81 140.12,-5.41 145.53,0 150.94,0 150.94,0 214.67,0 214.67,0 220.07,0 225.48,-5.41 225.48,-10.81 225.48,-10.81 225.48,-21.62 225.48,-21.62 225.48,-27.02 220.07,-32.43 214.67,-32.43" />
+<text text-anchor="middle" x="182.8" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">拒绝该候选</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="cosyn-与-chartnet-用可渲染结构构造图表问答"><h3 id="cosyn-与-chartnet-用可渲染结构构造图表问答">CoSyn 与 ChartNet 用可渲染结构构造图表问答</h3>
+<div class="method-row"><div class="method-copy"><p><strong>CoSyn 与 ChartNet 让图像和问答共享可追溯的源结构。</strong> CoSyn 通过可渲染源代码构造富文本图片，并使用源结构生成问答。ChartNet 提供图表、代码、数值和问答，构造过程中检查文字重叠、裁切和遮挡。图中答案复算是本项目在这类公开样本上做过的验收。 <a href="https://aclanthology.org/2025.acl-long.855/" rel="noopener noreferrer" target="_blank">CoSyn 论文</a> · <a href="https://openaccess.thecvf.com/content/CVPR2026/papers/Kondic_ChartNet_A_Million-Scale_High-Quality_Multimodal_Dataset_for_Robust_Chart_Understanding_CVPR_2026_paper.pdf" rel="noopener noreferrer" target="_blank">ChartNet 论文</a> · <a href="HTML分享 2/工程案例/CoSyn/README.md">本地底表复算</a></p>
+<p>项目用 16 行底表重算 CoSyn 一张公开折线图的五道题，发现两道发布答案算错，一道题存在七个并列的正确时段。图上没有逐点数值时，精确年均值题还需要提供底表或补上标注。同一条样本要分别检查答案计算和模型实际输入里的证据。 <a href="HTML分享 2/工程案例/CoSyn/README.md">五道题与计算结果</a></p></div><figure class="flow" data-title="CoSyn 与 ChartNet 用可渲染结构构造图表问答流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大CoSyn 与 ChartNet 用可渲染结构构造图表问答流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 537.50 409.47" class="flow-svg" style="--natural-width: 834px" role="img" aria-label="CoSyn 与 ChartNet 用可渲染结构构造图表问答流程图">
+<title>CoSyn 与 ChartNet 用可渲染结构构造图表问答流程图</title><desc>“图表种子或生成的源结构”进入“绘图代码渲染图片”。“图表种子或生成的源结构”进入“依据源表与代码构造问答”。“绘图代码渲染图片”进入“所需图例与读数可见？”。“所需图例与读数可见？”在“否”时进入“重渲染、改题或剔除”。“所需图例与读数可见？”在“是”时进入“重算结果与参考答案一致？”。“依据源表与代码构造问答”进入“重算结果与参考答案一致？”。“重算结果与参考答案一致？”在“否”时进入“修正答案或标记歧义”。“重算结果与参考答案一致？”在“是”时进入“保留图、源表、问题与可接受答案”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 400.83)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M228.12,-359.26C224.2,-354.88 219.86,-350.03 215.69,-345.36" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="217.59,-343.97 211.37,-340.54 214.09,-347.09 217.59,-343.97" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M253.07,-359.48C263.77,-344.26 280.21,-320.88 292.35,-303.62" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="294.26,-304.98 296.2,-298.15 290.43,-302.28 294.26,-304.98" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M189.46,-306.06C184.02,-293.53 176.13,-275.36 169.1,-259.16" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="171.28,-258.3 166.46,-253.09 166.98,-260.17 171.28,-258.3" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M310.13,-263.68C313.14,-239.91 319,-193.61 323.23,-160.22" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="325.52,-160.8 324.03,-153.86 320.86,-160.21 325.52,-160.8" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M130.17,-193.58C116.61,-177.73 99.68,-157.93 86.93,-143.04" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="88.74,-141.54 82.6,-137.97 85.17,-144.59 88.74,-141.54" />
+<text text-anchor="middle" x="121.43" y="-168.97" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">否</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M193.76,-197.43C219.05,-183.07 251.76,-164.5 278.58,-149.27" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="279.71,-151.33 284.37,-145.98 277.39,-147.25 279.71,-151.33" />
+<text text-anchor="middle" x="256.43" y="-168.97" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">是</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M301.28,-92.35C287.13,-78.28 270.03,-61.27 256.76,-48.07" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="258.68,-46.66 252.27,-43.6 255.37,-49.99 258.68,-46.66" />
+<text text-anchor="middle" x="290.43" y="-67.61" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">否</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M354.79,-92.35C365.72,-81.35 378.45,-68.55 389.75,-57.19" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="391.15,-59.1 394.21,-52.7 387.83,-55.8 391.15,-59.1" />
+<text text-anchor="middle" x="389.43" y="-67.61" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">是</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M312.29,-392.19C312.29,-392.19 172.06,-392.19 172.06,-392.19 166.66,-392.19 161.25,-386.78 161.25,-381.38 161.25,-381.38 161.25,-370.57 161.25,-370.57 161.25,-365.16 166.66,-359.76 172.06,-359.76 172.06,-359.76 312.29,-359.76 312.29,-359.76 317.7,-359.76 323.1,-365.16 323.1,-370.57 323.1,-370.57 323.1,-381.38 323.1,-381.38 323.1,-386.78 317.7,-392.19 312.29,-392.19" />
+<text text-anchor="middle" x="242.18" y="-373.57" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">图表种子或生成的源结构</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M247.17,-338.76C247.17,-338.76 145.19,-338.76 145.19,-338.76 139.78,-338.76 134.38,-333.36 134.38,-327.95 134.38,-327.95 134.38,-317.14 134.38,-317.14 134.38,-311.74 139.78,-306.33 145.19,-306.33 145.19,-306.33 247.17,-306.33 247.17,-306.33 252.57,-306.33 257.98,-311.74 257.98,-317.14 257.98,-317.14 257.98,-327.95 257.98,-327.95 257.98,-333.36 252.57,-338.76 247.17,-338.76" />
+<text text-anchor="middle" x="196.18" y="-320.14" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">绘图代码渲染图片</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M378.29,-296.33C378.29,-296.33 238.06,-296.33 238.06,-296.33 232.66,-296.33 227.25,-290.93 227.25,-285.52 227.25,-285.52 227.25,-274.71 227.25,-274.71 227.25,-269.31 232.66,-263.9 238.06,-263.9 238.06,-263.9 378.29,-263.9 378.29,-263.9 383.7,-263.9 389.1,-269.31 389.1,-274.71 389.1,-274.71 389.1,-285.52 389.1,-285.52 389.1,-290.93 383.7,-296.33 378.29,-296.33" />
+<text text-anchor="middle" x="308.18" y="-277.71" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">依据源表与代码构造问答</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="153.18,-253.9 4.08,-221.47 153.17,-189.04 302.27,-221.47 153.18,-253.9" />
+<text text-anchor="middle" x="153.18" y="-219.07" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">所需图例与读数可见？</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M125.54,-136.33C125.54,-136.33 10.81,-136.33 10.81,-136.33 5.41,-136.33 0,-130.92 0,-125.52 0,-125.52 0,-114.71 0,-114.71 0,-109.3 5.41,-103.9 10.81,-103.9 10.81,-103.9 125.54,-103.9 125.54,-103.9 130.95,-103.9 136.35,-109.3 136.35,-114.71 136.35,-114.71 136.35,-125.52 136.35,-125.52 136.35,-130.92 130.95,-136.33 125.54,-136.33" />
+<text text-anchor="middle" x="68.18" y="-117.71" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">重渲染、改题或剔除</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="328.18,-152.54 153.58,-120.11 328.17,-87.68 502.77,-120.11 328.18,-152.54" />
+<text text-anchor="middle" x="328.18" y="-117.71" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">重算结果与参考答案一致？</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M292.54,-41.8C292.54,-41.8 177.81,-41.8 177.81,-41.8 172.41,-41.8 167,-36.4 167,-30.99 167,-30.99 167,-20.19 167,-20.19 167,-14.78 172.41,-9.38 177.81,-9.38 177.81,-9.38 292.54,-9.38 292.54,-9.38 297.95,-9.38 303.35,-14.78 303.35,-20.19 303.35,-20.19 303.35,-30.99 303.35,-30.99 303.35,-36.4 297.95,-41.8 292.54,-41.8" />
+<text text-anchor="middle" x="235.18" y="-23.19" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">修正答案或标记歧义</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M508.23,-51.18C508.23,-51.18 332.12,-51.18 332.12,-51.18 326.12,-51.18 320.12,-45.18 320.12,-39.18 320.12,-39.18 320.12,-12 320.12,-12 320.12,-6 326.12,0 332.12,0 332.12,0 508.23,0 508.23,0 514.23,0 520.23,-6 520.23,-12 520.23,-12 520.23,-39.18 520.23,-39.18 520.23,-45.18 514.23,-51.18 508.23,-51.18" />
+<text text-anchor="middle" x="420.18" y="-32.56" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保留图、源表、问题与可接受答</text>
+<text text-anchor="middle" x="420.18" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">案</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="视频与音频监督保留时空证据"><h3 id="视频与音频监督保留时空证据">视频与音频监督保留时空证据</h3>
+<div class="method-row"><div class="method-copy"><p>Molmo2 使用对视频片段的口述标注和帧级描述构造问答。它的 VideoPoint 与 VideoTrack 还提供带时间、坐标和对象标识的指代监督。视频样本按片段对齐问题与证据，指代任务则要核对位置对应哪一帧、哪一个对象。 <a href="https://arxiv.org/html/2601.10611v4" rel="noopener noreferrer" target="_blank">Molmo2 论文 §2、附录 F/G</a></p></div><figure class="flow" data-title="视频问答与指代流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大视频问答与指代流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 409.00 222.75" class="flow-svg" style="--natural-width: 634px" role="img" aria-label="视频问答与指代流程图">
+<title>视频问答与指代流程图</title><desc>“原始视频与片段时间”进入“收集片段口述并补充帧级描述”。“收集片段口述并补充帧级描述”进入“构造并复核视频问答”。“构造并复核视频问答”进入“导出视频、问题、答案与片段引用”。“原始视频与片段时间”进入“按对象标注帧内指代或轨迹”。“按对象标注帧内指代或轨迹”进入“导出时间戳、坐标和对象标识”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 214.11)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M167.73,-172.62C158.61,-168.06 148.53,-163.03 139.01,-158.28" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="140.2,-156.25 133.16,-155.36 138.11,-160.45 140.2,-156.25" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M230.37,-172.62C239.49,-168.06 249.57,-163.03 259.09,-158.28" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="259.99,-160.45 264.94,-155.36 257.9,-156.25 259.99,-160.45" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M100.05,-121.19C100.05,-118.12 100.05,-114.84 100.05,-111.57" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="102.4,-111.65 100.05,-104.95 97.71,-111.65 102.4,-111.65" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M100.05,-69.94C100.05,-66.73 100.05,-63.22 100.05,-59.64" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="102.4,-59.81 100.05,-53.11 97.71,-59.81 102.4,-59.81" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M298.05,-121.19C298.05,-118.12 298.05,-114.84 298.05,-111.57" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="300.4,-111.65 298.05,-104.95 295.71,-111.65 300.4,-111.65" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M256.42,-205.47C256.42,-205.47 141.69,-205.47 141.69,-205.47 136.28,-205.47 130.88,-200.06 130.88,-194.66 130.88,-194.66 130.88,-183.85 130.88,-183.85 130.88,-178.44 136.28,-173.04 141.69,-173.04 141.69,-173.04 256.42,-173.04 256.42,-173.04 261.82,-173.04 267.23,-178.44 267.23,-183.85 267.23,-183.85 267.23,-194.66 267.23,-194.66 267.23,-200.06 261.82,-205.47 256.42,-205.47" />
+<text text-anchor="middle" x="199.05" y="-186.85" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">原始视频与片段时间</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M182.92,-154.04C182.92,-154.04 17.19,-154.04 17.19,-154.04 11.78,-154.04 6.38,-148.63 6.38,-143.23 6.38,-143.23 6.38,-132.42 6.38,-132.42 6.38,-127.01 11.78,-121.61 17.19,-121.61 17.19,-121.61 182.92,-121.61 182.92,-121.61 188.32,-121.61 193.73,-127.01 193.73,-132.42 193.73,-132.42 193.73,-143.23 193.73,-143.23 193.73,-148.63 188.32,-154.04 182.92,-154.04" />
+<text text-anchor="middle" x="100.05" y="-135.42" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">收集片段口述并补充帧级描述</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M157.42,-102.61C157.42,-102.61 42.69,-102.61 42.69,-102.61 37.28,-102.61 31.88,-97.2 31.88,-91.8 31.88,-91.8 31.88,-80.99 31.88,-80.99 31.88,-75.58 37.28,-70.18 42.69,-70.18 42.69,-70.18 157.42,-70.18 157.42,-70.18 162.82,-70.18 168.23,-75.58 168.23,-80.99 168.23,-80.99 168.23,-91.8 168.23,-91.8 168.23,-97.2 162.82,-102.61 157.42,-102.61" />
+<text text-anchor="middle" x="100.05" y="-83.99" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">构造并复核视频问答</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M188.1,-51.18C188.1,-51.18 12,-51.18 12,-51.18 6,-51.18 0,-45.18 0,-39.18 0,-39.18 0,-12 0,-12 0,-6 6,0 12,0 12,0 188.1,0 188.1,0 194.1,0 200.1,-6 200.1,-12 200.1,-12 200.1,-39.18 200.1,-39.18 200.1,-45.18 194.1,-51.18 188.1,-51.18" />
+<text text-anchor="middle" x="100.05" y="-32.56" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">导出视频、问题、答案与片段引</text>
+<text text-anchor="middle" x="100.05" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">用</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M374.54,-154.04C374.54,-154.04 221.56,-154.04 221.56,-154.04 216.16,-154.04 210.75,-148.63 210.75,-143.23 210.75,-143.23 210.75,-132.42 210.75,-132.42 210.75,-127.01 216.16,-121.61 221.56,-121.61 221.56,-121.61 374.54,-121.61 374.54,-121.61 379.95,-121.61 385.35,-127.01 385.35,-132.42 385.35,-132.42 385.35,-143.23 385.35,-143.23 385.35,-148.63 379.95,-154.04 374.54,-154.04" />
+<text text-anchor="middle" x="298.05" y="-135.42" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按对象标注帧内指代或轨迹</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M380.92,-102.61C380.92,-102.61 215.19,-102.61 215.19,-102.61 209.78,-102.61 204.38,-97.2 204.38,-91.8 204.38,-91.8 204.38,-80.99 204.38,-80.99 204.38,-75.58 209.78,-70.18 215.19,-70.18 215.19,-70.18 380.92,-70.18 380.92,-70.18 386.32,-70.18 391.73,-75.58 391.73,-80.99 391.73,-80.99 391.73,-91.8 391.73,-91.8 391.73,-97.2 386.32,-102.61 380.92,-102.61" />
+<text text-anchor="middle" x="298.05" y="-83.99" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">导出时间戳、坐标和对象标识</text>
+</g>
+</g>
+</svg></div>
+</figure></div>
+<div class="method-row"><div class="method-copy"><p>DataFlow-MM 的音频转录示例读取带 <code>audio</code> 与 <code>conversation</code> 的记录，生成并规范化 <code>transcript</code>，再用 CTC 强制对齐评估转录与声音的对应关系。此示例把对齐结果写入字段供下游处理。若目标是音视频联合问答，OmniClean 的评测流程提供了另一项检查，可用仅画面的输入探测哪些题无需音轨也能答对。 <a href="HTML分享 2/工程代码/DataFlow-MM/dataflow/statics/pipelines/gpu_pipelines/audio_asr_pipeline.py">DataFlow-MM 音频管线源码</a> · <a href="https://arxiv.org/html/2605.12034v2" rel="noopener noreferrer" target="_blank">OmniClean 论文</a></p></div><figure class="flow" data-title="音频转录与强制对齐流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大音频转录与强制对齐流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 185.88 274.18" class="flow-svg" style="--natural-width: 289px" role="img" aria-label="音频转录与强制对齐流程图">
+<title>音频转录与强制对齐流程图</title><desc>“音频与转录指令”进入“Whisper 生成转录”。“Whisper 生成转录”进入“TextNormalizer 规范文本”。“TextNormalizer 规范文本”进入“CTC 评估音频与文本对齐”。“CTC 评估音频与文本对齐”进入“保存转录与 forced_alignment_results”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 265.54)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M84.3,-224.05C84.3,-220.98 84.3,-217.7 84.3,-214.43" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="86.65,-214.51 84.3,-207.81 81.96,-214.51 86.65,-214.51" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M84.3,-172.62C84.3,-169.55 84.3,-166.27 84.3,-163" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="86.65,-163.08 84.3,-156.38 81.96,-163.08 86.65,-163.08" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M84.3,-121.19C84.3,-118.12 84.3,-114.84 84.3,-111.57" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="86.65,-111.65 84.3,-104.95 81.96,-111.65 86.65,-111.65" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M84.3,-69.94C84.3,-66.73 84.3,-63.22 84.3,-59.64" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="86.65,-59.81 84.3,-53.11 81.96,-59.81 86.65,-59.81" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M128.92,-256.9C128.92,-256.9 39.68,-256.9 39.68,-256.9 34.28,-256.9 28.88,-251.49 28.88,-246.09 28.88,-246.09 28.88,-235.28 28.88,-235.28 28.88,-229.88 34.28,-224.47 39.69,-224.47 39.69,-224.47 128.92,-224.47 128.92,-224.47 134.32,-224.47 139.73,-229.88 139.73,-235.28 139.73,-235.28 139.73,-246.09 139.73,-246.09 139.73,-251.49 134.32,-256.9 128.92,-256.9" />
+<text text-anchor="middle" x="84.3" y="-238.28" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">音频与转录指令</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M134.92,-205.47C134.92,-205.47 33.69,-205.47 33.69,-205.47 28.28,-205.47 22.88,-200.06 22.88,-194.66 22.88,-194.66 22.88,-183.85 22.88,-183.85 22.88,-178.44 28.28,-173.04 33.69,-173.04 33.69,-173.04 134.92,-173.04 134.92,-173.04 140.32,-173.04 145.73,-178.44 145.73,-183.85 145.73,-183.85 145.73,-194.66 145.73,-194.66 145.73,-200.06 140.32,-205.47 134.92,-205.47" />
+<text text-anchor="middle" x="84.3" y="-186.85" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">Whisper 生成转录</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M155.17,-154.04C155.17,-154.04 13.44,-154.04 13.44,-154.04 8.03,-154.04 2.63,-148.63 2.63,-143.23 2.63,-143.23 2.63,-132.42 2.63,-132.42 2.63,-127.01 8.03,-121.61 13.44,-121.61 13.44,-121.61 155.17,-121.61 155.17,-121.61 160.57,-121.61 165.98,-127.01 165.98,-132.42 165.98,-132.42 165.98,-143.23 165.98,-143.23 165.98,-148.63 160.57,-154.04 155.17,-154.04" />
+<text text-anchor="middle" x="84.3" y="-135.42" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">TextNormalizer 规范文本</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M154.42,-102.61C154.42,-102.61 14.19,-102.61 14.19,-102.61 8.78,-102.61 3.38,-97.2 3.38,-91.8 3.38,-91.8 3.38,-80.99 3.38,-80.99 3.38,-75.58 8.78,-70.18 14.19,-70.18 14.19,-70.18 154.42,-70.18 154.42,-70.18 159.82,-70.18 165.23,-75.58 165.23,-80.99 165.23,-80.99 165.23,-91.8 165.23,-91.8 165.23,-97.2 159.82,-102.61 154.42,-102.61" />
+<text text-anchor="middle" x="84.3" y="-83.99" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">CTC 评估音频与文本对齐</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M156.6,-51.18C156.6,-51.18 12,-51.18 12,-51.18 6,-51.18 0,-45.18 0,-39.18 0,-39.18 0,-12 0,-12 0,-6 6,0 12,0 12,0 156.6,0 156.6,0 162.6,0 168.6,-6 168.6,-12 168.6,-12 168.6,-39.18 168.6,-39.18 168.6,-45.18 162.6,-51.18 156.6,-51.18" />
+<text text-anchor="middle" x="84.3" y="-32.56" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保存转录与</text>
+<text text-anchor="middle" x="84.3" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">forced_alignment_results</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+</section><section class="chapter" aria-labelledby="清洗依据与常见误差"><h2 id="清洗依据与常见误差">清洗依据与常见误差</h2>
+
+<section class="method" aria-labelledby="data-juicer-检查媒体规格"><h3 id="data-juicer-检查媒体规格">Data-Juicer 检查媒体规格</h3>
+<div class="method-row"><div class="method-copy"><p>对图文问答，先检查必填字段、媒体引用与占位符数量，并验证图片能解码。再调用 Data-Juicer 的 <code>ImageShapeFilter</code>，用 <code>compute_stats</code> 逐张保存宽高，用 <code>process</code> 按 <code>all</code> 或 <code>any</code> 判断整条多图记录。前置的引用检查可以拦住空图片列表，原生宽高算子会直接保留这种输入。 <a href="https://github.com/datajuicer/data-juicer/blob/5ac35f40ddad2d6d35a6df01d96b8b64084572bf/data_juicer/ops/filter/image_shape_filter.py" rel="noopener noreferrer" target="_blank">官方算子源码</a> · <a href="HTML分享 2/工程案例/Data-Juicer/README.md">本地宽高实测</a></p>
+<p>实测以能凭图答对为人工判据，三组都从同一批 8 条问答出发。32 像素的 <code>all</code> 与 64 像素的 <code>any</code> 都保留 6 条，正确保留分别为 4 条和 3 条。阈值选择要看恢复了哪类题和放行了哪些错误。图表、OCR 和多图对比还要检查相关图片的读数是否可见。 <a href="HTML分享 2/工程案例/Data-Juicer/README.md">三组原生算子实测</a></p></div><figure class="flow" data-title="Data-Juicer 检查媒体规格流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大Data-Juicer 检查媒体规格流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 531.23 396.79" class="flow-svg" style="--natural-width: 824px" role="img" aria-label="Data-Juicer 检查媒体规格流程图">
+<title>Data-Juicer 检查媒体规格流程图</title><desc>“图文记录与媒体引用”进入“字段齐全且图片可解码？”。“字段齐全且图片可解码？”在“否”时进入“记录缺字段、缺图或解码失败”。“字段齐全且图片可解码？”在“是”时进入“compute_stats 保存每张图宽高”。“compute_stats 保存每张图宽高”进入“按 all 或 any 策略达到尺寸门槛？”。“按 all 或 any 策略达到尺寸门槛？”在“未达标”时进入“记录尺寸规则与失败图片”。“按 all 或 any 策略达到尺寸门槛？”在“达标”时进入“送入图文与答案核验”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 388.15)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M161.85,-346.61C161.85,-343.04 161.85,-339.09 161.85,-335" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="164.2,-335.06 161.85,-328.36 159.51,-335.06 164.2,-335.06" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M155.98,-262.16C154.14,-252.61 152.14,-242.21 150.41,-233.2" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="152.76,-233.01 149.19,-226.87 148.16,-233.89 152.76,-233.01" />
+<text text-anchor="middle" x="159.1" y="-241.15" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">否</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M212.57,-270.91C243.28,-257.75 282.07,-241.12 311.55,-228.49" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="312.28,-230.73 317.52,-225.93 310.44,-226.42 312.28,-230.73" />
+<text text-anchor="middle" x="299.1" y="-241.15" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">是</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M355.85,-192.06C355.85,-188.45 355.85,-184.39 355.85,-180.1" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="358.2,-180.13 355.85,-173.43 353.51,-180.13 358.2,-180.13" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M323.28,-79.13C312.27,-65.61 300.38,-51.02 290.92,-39.39" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="292.86,-38.07 286.81,-34.35 289.22,-41.03 292.86,-38.07" />
+<text text-anchor="middle" x="320.6" y="-48.86" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">未达标</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M388.42,-79.13C399.43,-65.61 411.32,-51.02 420.78,-39.39" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="422.48,-41.03 424.89,-34.35 418.84,-38.07 422.48,-41.03" />
+<text text-anchor="middle" x="426.35" y="-48.86" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">达标</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M219.22,-379.51C219.22,-379.51 104.48,-379.51 104.48,-379.51 99.08,-379.51 93.68,-374.11 93.68,-368.7 93.68,-368.7 93.68,-357.89 93.68,-357.89 93.68,-352.49 99.08,-347.08 104.49,-347.08 104.49,-347.08 219.22,-347.08 219.22,-347.08 224.62,-347.08 230.03,-352.49 230.03,-357.89 230.03,-357.89 230.03,-368.7 230.03,-368.7 230.03,-374.11 224.62,-379.51 219.22,-379.51" />
+<text text-anchor="middle" x="161.85" y="-360.89" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">图文记录与媒体引用</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="161.85,-326.08 0,-293.65 161.85,-261.22 323.7,-293.65 161.85,-326.08" />
+<text text-anchor="middle" x="161.85" y="-291.25" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">字段齐全且图片可解码？</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M228.72,-224.72C228.72,-224.72 62.99,-224.72 62.99,-224.72 57.58,-224.72 52.18,-219.32 52.18,-213.91 52.18,-213.91 52.18,-203.1 52.18,-203.1 52.18,-197.7 57.58,-192.29 62.99,-192.29 62.99,-192.29 228.72,-192.29 228.72,-192.29 234.12,-192.29 239.53,-197.7 239.53,-203.1 239.53,-203.1 239.53,-213.91 239.53,-213.91 239.53,-219.32 234.12,-224.72 228.72,-224.72" />
+<text text-anchor="middle" x="145.85" y="-206.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">记录缺字段、缺图或解码失败</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M444.34,-224.72C444.34,-224.72 267.36,-224.72 267.36,-224.72 261.96,-224.72 256.55,-219.32 256.55,-213.91 256.55,-213.91 256.55,-203.1 256.55,-203.1 256.55,-197.7 261.96,-192.29 267.36,-192.29 267.36,-192.29 444.34,-192.29 444.34,-192.29 449.75,-192.29 455.15,-197.7 455.15,-203.1 455.15,-203.1 455.15,-213.91 455.15,-213.91 455.15,-219.32 449.75,-224.72 444.34,-224.72" />
+<text text-anchor="middle" x="355.85" y="-206.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">compute_stats 保存每张图宽高</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="355.85,-171.29 197.75,-120.11 355.85,-68.93 513.95,-120.11 355.85,-171.29" />
+<text text-anchor="middle" x="355.85" y="-127.08" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按 all 或 any 策略达到尺</text>
+<text text-anchor="middle" x="355.85" y="-108.33" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">寸门槛？</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M342.97,-32.43C342.97,-32.43 202.74,-32.43 202.74,-32.43 197.33,-32.43 191.93,-27.02 191.93,-21.62 191.93,-21.62 191.93,-10.81 191.93,-10.81 191.93,-5.41 197.33,0 202.74,0 202.74,0 342.97,0 342.97,0 348.37,0 353.78,-5.41 353.78,-10.81 353.78,-10.81 353.78,-21.62 353.78,-21.62 353.78,-27.02 348.37,-32.43 342.97,-32.43" />
+<text text-anchor="middle" x="272.85" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">记录尺寸规则与失败图片</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M496.22,-32.43C496.22,-32.43 381.49,-32.43 381.49,-32.43 376.08,-32.43 370.68,-27.02 370.68,-21.62 370.68,-21.62 370.68,-10.81 370.68,-10.81 370.68,-5.41 376.08,0 381.49,0 381.49,0 496.22,0 496.22,0 501.62,0 507.03,-5.41 507.03,-10.81 507.03,-10.81 507.03,-21.62 507.03,-21.62 507.03,-27.02 501.62,-32.43 496.22,-32.43" />
+<text text-anchor="middle" x="438.85" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">送入图文与答案核验</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="nemo-curator-从图像入库到质量筛查"><h3 id="nemo-curator-从图像入库到质量筛查">NeMo Curator 从图像入库到质量筛查</h3>
+<div class="method-row"><div class="method-copy"><p>原生教程读取 WebDataset 的 tar 分片，通过 DALI 解码，并由图像编码器生成 CLIP 向量。管线依次做美学和 NSFW 评分与过滤，通过的图像写回 tar。若需要语义去重，另一个官方工作流利用图像嵌入查找近重复素材。 <a href="HTML分享 2/工程代码/NeMo-Curator/tutorials/image/getting-started/image_curation_example.py">图像质检教程源码</a> · <a href="https://docs.nvidia.com/nemo/curator/v26.09/curate-images/tutorials/dedup-workflow" rel="noopener noreferrer" target="_blank">语义去重教程</a></p>
+<p>在项目第一阶段用过的原生 Windows 环境中，DALI 和 RAPIDS 依赖阻塞了质检和语义去重的复现。当前证据来自源码与依赖核验。对低美学分但文字清晰的表单或图表，可以按 OCR 或问答任务单独核对过滤效果。 <a href="HTML分享 2/工程案例/NeMo-Curator/README.md">本地核验与依赖记录</a></p></div><figure class="flow" data-title="NeMo Curator 从图像入库到质量筛查流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大NeMo Curator 从图像入库到质量筛查流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 576.18 446.97" class="flow-svg" style="--natural-width: 894px" role="img" aria-label="NeMo Curator 从图像入库到质量筛查流程图">
+<title>NeMo Curator 从图像入库到质量筛查流程图</title><desc>“WebDataset tar 分片”进入“分配分片并用 DALI 读取图像”。“分配分片并用 DALI 读取图像”进入“ImageEmbeddingStage 生成图像向量”。“ImageEmbeddingStage 生成图像向量”进入“通过美学评分门槛？”。“通过美学评分门槛？”在“通过”时进入“通过 NSFW 筛查？”。“通过美学评分门槛？”在“未通过”时进入“过滤该图”。“通过 NSFW 筛查？”在“未通过”时进入“过滤该图”。“通过 NSFW 筛查？”在“通过”时进入“ImageWriterStage 输出图像分片”。“ImageEmbeddingStage 生成图像向量”在“去重任务”时进入“独立工作流按图像向量识别近重复”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 438.33)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M331.85,-396.76C331.85,-393.08 331.85,-389.06 331.85,-385.1" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="334.2,-385.21 331.85,-378.51 329.51,-385.21 334.2,-385.21" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M331.85,-343.39C331.85,-339.71 331.85,-335.65 331.85,-331.52" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="334.2,-331.59 331.85,-324.89 329.51,-331.6 334.2,-331.59" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M297.75,-271.2C281.54,-259.3 262.06,-245 245.22,-232.63" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="246.95,-230.99 240.16,-228.91 244.17,-234.77 246.95,-230.99" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M366.22,-271.2C382.17,-259.58 401.26,-245.68 417.95,-233.52" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="418.93,-235.71 422.96,-229.86 416.17,-231.91 418.93,-235.71" />
+<text text-anchor="middle" x="420.85" y="-251.58" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">去重任务</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M184.41,-175.09C174.56,-162.86 162.77,-148.22 152.37,-135.3" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="154.26,-133.9 148.23,-130.15 150.6,-136.84 154.26,-133.9" />
+<text text-anchor="middle" x="181.35" y="-150.22" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">通过</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M227.19,-174.87C242.29,-155.88 259.85,-133.79 259.85,-133.79 259.85,-133.79 272.05,-74.52 279.05,-40.51" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="281.29,-41.3 280.34,-34.26 276.69,-40.35 281.29,-41.3" />
+<text text-anchor="middle" x="289.6" y="-99.54" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">未通过</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M166.54,-78.95C191.29,-65.92 222.66,-49.41 246.73,-36.75" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="247.81,-38.83 252.64,-33.64 245.62,-34.68 247.81,-38.83" />
+<text text-anchor="middle" x="248.6" y="-48.86" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">未通过</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M125.85,-68.45C125.85,-59.34 125.85,-49.58 125.85,-41.04" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="128.2,-41.22 125.85,-34.52 123.51,-41.22 128.2,-41.22" />
+<text text-anchor="middle" x="136.35" y="-48.86" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">通过</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M389.96,-429.69C389.96,-429.69 273.73,-429.69 273.73,-429.69 268.33,-429.69 262.92,-424.28 262.92,-418.88 262.92,-418.88 262.92,-408.07 262.92,-408.07 262.92,-402.66 268.33,-397.26 273.73,-397.26 273.73,-397.26 389.97,-397.26 389.97,-397.26 395.37,-397.26 400.77,-402.66 400.77,-408.07 400.77,-408.07 400.77,-418.88 400.77,-418.88 400.77,-424.28 395.37,-429.69 389.96,-429.69" />
+<text text-anchor="middle" x="331.85" y="-411.07" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">WebDataset tar 分片</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M411.71,-376.26C411.71,-376.26 251.98,-376.26 251.98,-376.26 246.58,-376.26 241.17,-370.86 241.17,-365.45 241.17,-365.45 241.17,-354.64 241.17,-354.64 241.17,-349.24 246.58,-343.83 251.98,-343.83 251.98,-343.83 411.72,-343.83 411.72,-343.83 417.12,-343.83 422.52,-349.24 422.52,-354.64 422.52,-354.64 422.52,-365.45 422.52,-365.45 422.52,-370.86 417.12,-376.26 411.71,-376.26" />
+<text text-anchor="middle" x="331.85" y="-357.64" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">分配分片并用 DALI 读取图像</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M424.02,-322.83C424.02,-322.83 239.67,-322.83 239.67,-322.83 233.67,-322.83 227.67,-316.83 227.67,-310.83 227.67,-310.83 227.67,-283.65 227.67,-283.65 227.67,-277.65 233.67,-271.65 239.67,-271.65 239.67,-271.65 424.02,-271.65 424.02,-271.65 430.02,-271.65 436.02,-277.65 436.02,-283.65 436.02,-283.65 436.02,-310.83 436.02,-310.83 436.02,-316.83 430.02,-322.83 424.02,-322.83" />
+<text text-anchor="middle" x="331.85" y="-304.21" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">ImageEmbeddingStage 生成图像</text>
+<text text-anchor="middle" x="331.85" y="-285.46" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">向量</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="205.85,-235.15 69.5,-202.72 205.85,-170.29 342.2,-202.72 205.85,-235.15" />
+<text text-anchor="middle" x="205.85" y="-200.32" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">通过美学评分门槛？</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="125.85,-133.79 0,-101.36 125.85,-68.93 251.7,-101.36 125.85,-133.79" />
+<text text-anchor="middle" x="125.85" y="-98.96" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">通过 NSFW 筛查？</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M309.34,-32.43C309.34,-32.43 258.36,-32.43 258.36,-32.43 252.95,-32.43 247.55,-27.02 247.55,-21.62 247.55,-21.62 247.55,-10.81 247.55,-10.81 247.55,-5.41 252.95,0 258.36,0 258.36,0 309.34,0 309.34,0 314.75,0 320.15,-5.41 320.15,-10.81 320.15,-10.81 320.15,-21.62 320.15,-21.62 320.15,-27.02 314.75,-32.43 309.34,-32.43" />
+<text text-anchor="middle" x="283.85" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">过滤该图</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M216.59,-32.43C216.59,-32.43 35.11,-32.43 35.11,-32.43 29.7,-32.43 24.3,-27.02 24.3,-21.62 24.3,-21.62 24.3,-10.81 24.3,-10.81 24.3,-5.41 29.7,0 35.11,0 35.11,0 216.59,0 216.59,0 222,0 227.4,-5.41 227.4,-10.81 227.4,-10.81 227.4,-21.62 227.4,-21.62 227.4,-27.02 221.99,-32.43 216.59,-32.43" />
+<text text-anchor="middle" x="125.85" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">ImageWriterStage 输出图像分片</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M546.9,-228.31C546.9,-228.31 370.8,-228.31 370.8,-228.31 364.8,-228.31 358.8,-222.31 358.8,-216.31 358.8,-216.31 358.8,-189.13 358.8,-189.13 358.8,-183.13 364.8,-177.13 370.8,-177.13 370.8,-177.13 546.9,-177.13 546.9,-177.13 552.9,-177.13 558.9,-183.13 558.9,-189.13 558.9,-189.13 558.9,-216.31 558.9,-216.31 558.9,-222.31 552.9,-228.31 546.9,-228.31" />
+<text text-anchor="middle" x="458.85" y="-209.69" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">独立工作流按图像向量识别近重</text>
+<text text-anchor="middle" x="458.85" y="-190.94" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">复</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="clip-粗筛与视觉依赖检查"><h3 id="clip-粗筛与视觉依赖检查">CLIP 粗筛与视觉依赖检查</h3>
+<div class="method-row"><div class="method-copy"><p>CLIP 用图文嵌入的相似度筛查明显错配。项目的 DataFlow-MM 小样本实测中，左右关系写反的描述得分为 0.3488，正确描述为 0.3456。空间关系、数量和否定词需要对照具体图像证据。对要求必须看图的多选题，可以再走 <code>VisualDependencyRefiner</code>，分别轮换选项并比较有图和无图时的通过率。 <a href="HTML分享 2/工程案例/DataFlow-MM/README.md">CLIP 实测</a> · <a href="HTML分享 2/工程代码/DataFlow-MM/dataflow/operators/core_vision/refine/visual_dependency_refiner.py">视觉依赖算子源码</a></p>
+<p>算子构造参数默认每个条件试答 4 次，有图要求 4 次全对，无图至多 1 次答对。阈值可随题型和试答模型配置。无图答对可能意味着问题泄露答案或可以用常识猜中，有图答错则需要回查图像是否可读、答案是否正确，以及试答模型是否具备对应能力。 <a href="HTML分享 2/工程代码/DataFlow-MM/dataflow/operators/core_vision/refine/visual_dependency_refiner.py">参数与裁决逻辑</a> · <a href="HTML分享 2/调研/DataFlow-MM补充调研.md">视觉依赖调研</a></p></div><figure class="flow" data-title="CLIP 粗筛与视觉依赖检查流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大CLIP 粗筛与视觉依赖检查流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 656.68 550.15" class="flow-svg" style="--natural-width: 1018px" role="img" aria-label="CLIP 粗筛与视觉依赖检查流程图">
+<title>CLIP 粗筛与视觉依赖检查流程图</title><desc>“图片与描述或视觉问题”进入“CLIP 相似度初筛”。“CLIP 相似度初筛”在“明显错配”时进入“记录错配或送复核”。“CLIP 相似度初筛”在“候选”时进入“核对关键对象、数量与关系”。“核对关键对象、数量与关系”在“证据不符”时进入“记录错配或送复核”。“核对关键对象、数量与关系”在“证据匹配”时进入“任务要求答案依赖图像？”。“任务要求答案依赖图像？”在“否”时进入“送入答案校验”。“任务要求答案依赖图像？”在“是”时进入“轮换选项，分别有图和无图试答”。“轮换选项，分别有图和无图试答”进入“有图高通过率且无图低通过率？”。“有图高通过率且无图低通过率？”在“达标”时进入“送入答案校验”。“有图高通过率且无图低通过率？”在“未达标”时进入“记录有图失败或无图可答”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 541.51)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M76.8,-499.94C76.8,-496.26 76.8,-492.24 76.8,-488.28" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="79.15,-488.39 76.8,-481.69 74.46,-488.39 79.15,-488.39" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M74.7,-446.71C72.64,-431.48 69.8,-410.51 69.8,-410.51 69.8,-410.51 66.07,-363.75 63.71,-334.06" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="66.07,-334.16 63.2,-327.67 61.39,-334.54 66.07,-334.16" />
+<text text-anchor="middle" x="90.8" y="-392.48" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">明显错配</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M107.51,-446.53C126.16,-437.01 150.09,-424.78 169.91,-414.66" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="170.73,-416.87 175.63,-411.73 168.6,-412.69 170.73,-416.87" />
+<text text-anchor="middle" x="169.3" y="-426.94" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">候选</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M180.34,-377.66C156.58,-364.13 122.11,-344.5 96.46,-329.89" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="97.73,-327.91 90.74,-326.63 95.4,-331.99 97.73,-327.91" />
+<text text-anchor="middle" x="181.8" y="-358.01" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">证据不符</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M225.67,-377.66C237.32,-367.46 252.93,-353.79 267.07,-341.42" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="268.55,-343.24 272.05,-337.07 265.46,-339.72 268.55,-343.24" />
+<text text-anchor="middle" x="276.8" y="-358.01" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">证据匹配</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M298.09,-277.44C291.9,-237.09 281.8,-171.29 281.8,-171.29 281.8,-171.29 281.8,-68.93 281.8,-68.93 281.8,-68.93 284.3,-54.55 286.67,-40.96" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="288.94,-41.55 287.78,-34.55 284.32,-40.75 288.94,-41.55" />
+<text text-anchor="middle" x="291.05" y="-187.72" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">否</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M339.33,-283.65C357.46,-271.5 379.1,-256.99 396.33,-245.44" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="397.62,-247.39 401.88,-241.72 395.01,-243.5 397.62,-247.39" />
+<text text-anchor="middle" x="392.05" y="-256.65" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">是</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M432.57,-207.53C435.91,-198.58 440.33,-186.73 444.82,-174.68" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="446.99,-175.59 447.13,-168.49 442.59,-173.95 446.99,-175.59" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M407.34,-85.46C380.01,-69.46 348.26,-50.87 324.81,-37.13" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="326.07,-35.15 319.1,-33.79 323.7,-39.2 326.07,-35.15" />
+<text text-anchor="middle" x="368.3" y="-48.86" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">达标</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M464.8,-68.46C464.8,-58.92 464.8,-49.37 464.8,-41.15" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="467.15,-41.35 464.8,-34.65 462.46,-41.35 467.15,-41.35" />
+<text text-anchor="middle" x="480.55" y="-48.86" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">未达标</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M140.54,-532.87C140.54,-532.87 13.06,-532.87 13.06,-532.87 7.66,-532.87 2.25,-527.47 2.25,-522.06 2.25,-522.06 2.25,-511.25 2.25,-511.25 2.25,-505.85 7.66,-500.44 13.06,-500.44 13.06,-500.44 140.54,-500.44 140.54,-500.44 145.95,-500.44 151.35,-505.85 151.35,-511.25 151.35,-511.25 151.35,-522.06 151.35,-522.06 151.35,-527.47 145.95,-532.87 140.54,-532.87" />
+<text text-anchor="middle" x="76.8" y="-514.25" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">图片与描述或视觉问题</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M123.29,-479.44C123.29,-479.44 30.31,-479.44 30.31,-479.44 24.91,-479.44 19.5,-474.04 19.5,-468.63 19.5,-468.63 19.5,-457.82 19.5,-457.82 19.5,-452.42 24.91,-447.01 30.31,-447.01 30.31,-447.01 123.29,-447.01 123.29,-447.01 128.7,-447.01 134.1,-452.42 134.1,-457.82 134.1,-457.82 134.1,-468.63 134.1,-468.63 134.1,-474.04 128.7,-479.44 123.29,-479.44" />
+<text text-anchor="middle" x="76.8" y="-460.82" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">CLIP 相似度初筛</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M112.79,-325.37C112.79,-325.37 10.81,-325.37 10.81,-325.37 5.41,-325.37 0,-319.96 0,-314.56 0,-314.56 0,-303.75 0,-303.75 0,-298.34 5.41,-292.94 10.81,-292.94 10.81,-292.94 112.79,-292.94 112.79,-292.94 118.19,-292.94 123.6,-298.34 123.6,-303.75 123.6,-303.75 123.6,-314.56 123.6,-314.56 123.6,-319.96 118.2,-325.37 112.79,-325.37" />
+<text text-anchor="middle" x="61.8" y="-306.75" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">记录错配或送复核</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M284.29,-410.51C284.29,-410.51 131.31,-410.51 131.31,-410.51 125.9,-410.51 120.5,-405.11 120.5,-399.7 120.5,-399.7 120.5,-388.89 120.5,-388.89 120.5,-383.49 125.91,-378.08 131.31,-378.08 131.31,-378.08 284.29,-378.08 284.29,-378.08 289.7,-378.08 295.1,-383.49 295.1,-388.89 295.1,-388.89 295.1,-399.7 295.1,-399.7 295.1,-405.11 289.7,-410.51 284.29,-410.51" />
+<text text-anchor="middle" x="207.8" y="-391.89" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">核对关键对象、数量与关系</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="302.8,-341.58 140.95,-309.15 302.8,-276.72 464.65,-309.15 302.8,-341.58" />
+<text text-anchor="middle" x="302.8" y="-306.75" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">任务要求答案依赖图像？</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M329.04,-32.43C329.04,-32.43 252.56,-32.43 252.56,-32.43 247.16,-32.43 241.75,-27.02 241.75,-21.62 241.75,-21.62 241.75,-10.81 241.75,-10.81 241.75,-5.41 247.16,0 252.56,0 252.56,0 329.04,0 329.04,0 334.45,0 339.85,-5.41 339.85,-10.81 339.85,-10.81 339.85,-21.62 339.85,-21.62 339.85,-27.02 334.45,-32.43 329.04,-32.43" />
+<text text-anchor="middle" x="290.8" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">送入答案校验</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M516.04,-240.22C516.04,-240.22 337.56,-240.22 337.56,-240.22 332.15,-240.22 326.75,-234.82 326.75,-229.41 326.75,-229.41 326.75,-218.6 326.75,-218.6 326.75,-213.2 332.15,-207.79 337.56,-207.79 337.56,-207.79 516.04,-207.79 516.04,-207.79 521.45,-207.79 526.85,-213.2 526.85,-218.6 526.85,-218.6 526.85,-229.41 526.85,-229.41 526.85,-234.82 521.45,-240.22 516.04,-240.22" />
+<text text-anchor="middle" x="426.8" y="-221.6" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">轮换选项，分别有图和无图试答</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="464.8,-171.29 290.2,-120.11 464.8,-68.93 639.4,-120.11 464.8,-171.29" />
+<text text-anchor="middle" x="464.8" y="-127.08" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">有图高通过率且无图低通过</text>
+<text text-anchor="middle" x="464.8" y="-108.33" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">率？</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M534.92,-32.43C534.92,-32.43 394.69,-32.43 394.69,-32.43 389.28,-32.43 383.88,-27.02 383.88,-21.62 383.88,-21.62 383.88,-10.81 383.88,-10.81 383.88,-5.41 389.28,0 394.69,0 394.69,0 534.91,0 534.91,0 540.32,0 545.73,-5.41 545.73,-10.81 545.73,-10.81 545.73,-21.62 545.73,-21.62 545.73,-27.02 540.32,-32.43 534.92,-32.43" />
+<text text-anchor="middle" x="464.8" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">记录有图失败或无图可答</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="答案校验与训练格式导出"><h3 id="答案校验与训练格式导出">答案校验与训练格式导出</h3>
+<div class="method-row"><div class="method-copy"><p>对封闭题先保留原始输出，再按题型归一大小写、末尾标点、数字写法与单位。数值题可以回源表重算，并登记并列或等价答案。开放题逐项核对答案用到的视觉事实和推理关系，把证据不足与答案错误写成不同的复核原因。 <a href="HTML分享 2/工程案例/README.md#dataflow-图文问答与-sft-导出">四图验证记录</a> · <a href="HTML分享 2/工程案例/CoSyn/README.md">CoSyn 数值题</a></p>
+<p>DataFlow 的四图实测用原生 <code>PromptedVQAGenerator</code> 生成回答，再用项目脚本核验和导出。同一批 512 像素长边输入产生的回答中，逐字匹配通过 0 条，归一后通过 2 条。把生成时的图像长边调到 2048 后，计数题也答对，归一后通过 3 条。两轮都保留了原回答，便于定位格式误杀和图像预处理带来的差异。 <a href="HTML分享 2/工程案例/README.md#dataflow-图文问答与-sft-导出">运行条件、原始输出和 SFT 文件</a></p></div><figure class="flow" data-title="答案校验与训练格式导出流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大答案校验与训练格式导出流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 400.50 484.90" class="flow-svg" style="--natural-width: 621px" role="img" aria-label="答案校验与训练格式导出流程图">
+<title>答案校验与训练格式导出流程图</title><desc>“图像与问题”进入“生成算子保存原始回答”。“生成算子保存原始回答”进入“原始回答、图片与参考依据”。“参考标签或可复算的源表”进入“原始回答、图片与参考依据”。“原始回答、图片与参考依据”进入“答案可用规则核验？”。“答案可用规则核验？”在“封闭题或数值题”时进入“按题型归一，再比对或重算”。“答案可用规则核验？”在“开放题”时进入“用图像证据核对主要陈述”。“按题型归一，再比对或重算”进入“答案正确且所需证据可读？”。“用图像证据核对主要陈述”进入“答案正确且所需证据可读？”。“答案正确且所需证据可读？”在“通过”时进入“导出 messages 和 images”。“答案正确且所需证据可读？”在“失败”时进入“保留原回答、参考依据与失败原因”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 476.26)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M97.18,-434.69C97.18,-431.01 97.18,-426.99 97.18,-423.03" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="99.52,-423.14 97.18,-416.44 94.83,-423.14 99.52,-423.14" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M123.45,-381.26C131.78,-376.28 141.11,-370.7 149.87,-365.46" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="150.93,-367.56 155.48,-362.11 148.53,-363.53 150.93,-367.56" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M183.18,-327.86C183.18,-324.29 183.18,-320.34 183.18,-316.25" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="185.52,-316.31 183.18,-309.61 180.83,-316.31 185.52,-316.31" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M242.9,-381.26C234.57,-376.28 225.24,-370.7 216.48,-365.46" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="217.82,-363.53 210.87,-362.11 215.42,-367.56 217.82,-363.53" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M155.57,-248.95C142.5,-237.14 127.06,-223.18 114.57,-211.9" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="116.25,-210.26 109.71,-207.51 113.11,-213.74 116.25,-210.26" />
+<text text-anchor="middle" x="173.93" y="-222.4" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">封闭题或数值题</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M211.33,-248.73C224.44,-237.01 239.87,-223.21 252.39,-212.02" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="253.83,-213.88 257.26,-207.66 250.71,-210.38 253.83,-213.88" />
+<text text-anchor="middle" x="260.93" y="-222.4" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">开放题</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M112.51,-173.07C121.31,-166.6 131.81,-158.88 142,-151.39" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="143.13,-153.47 147.14,-147.61 140.35,-149.69 143.13,-153.47" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M254.61,-173.07C245.71,-166.6 235.1,-158.88 224.8,-151.39" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="226.39,-149.65 219.6,-147.6 223.63,-153.44 226.39,-149.65" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M154.52,-92.6C139.07,-78.3 120.26,-60.91 105.84,-47.56" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="107.82,-46.2 101.31,-43.37 104.63,-49.64 107.82,-46.2" />
+<text text-anchor="middle" x="146.68" y="-67.61" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">通过</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#a57264" stroke-width="1.22" d="M211.83,-92.6C223.83,-81.49 237.86,-68.52 250.28,-57.03" />
+<polygon fill="#a57264" stroke="#a57264" stroke-width="1.22" points="251.55,-59.04 254.88,-52.77 248.37,-55.6 251.55,-59.04" />
+<text text-anchor="middle" x="255.68" y="-67.61" font-family="Noto Sans CJK SC" font-size="10.60" fill="#815448">失败</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M129.04,-467.62C129.04,-467.62 65.31,-467.62 65.31,-467.62 59.91,-467.62 54.5,-462.21 54.5,-456.81 54.5,-456.81 54.5,-446 54.5,-446 54.5,-440.59 59.91,-435.19 65.31,-435.19 65.31,-435.19 129.04,-435.19 129.04,-435.19 134.45,-435.19 139.85,-440.59 139.85,-446 139.85,-446 139.85,-456.81 139.85,-456.81 139.85,-462.21 134.45,-467.62 129.04,-467.62" />
+<text text-anchor="middle" x="97.18" y="-449" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">图像与问题</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M160.92,-414.19C160.92,-414.19 33.43,-414.19 33.43,-414.19 28.03,-414.19 22.63,-408.78 22.63,-403.38 22.63,-403.38 22.63,-392.57 22.63,-392.57 22.63,-387.16 28.03,-381.76 33.43,-381.76 33.43,-381.76 160.92,-381.76 160.92,-381.76 166.32,-381.76 171.73,-387.16 171.73,-392.57 171.73,-392.57 171.73,-403.38 171.73,-403.38 171.73,-408.78 166.32,-414.19 160.92,-414.19" />
+<text text-anchor="middle" x="97.18" y="-395.57" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">生成算子保存原始回答</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M259.67,-360.76C259.67,-360.76 106.68,-360.76 106.68,-360.76 101.28,-360.76 95.88,-355.36 95.88,-349.95 95.88,-349.95 95.88,-339.14 95.88,-339.14 95.88,-333.74 101.28,-328.33 106.69,-328.33 106.69,-328.33 259.67,-328.33 259.67,-328.33 265.07,-328.33 270.48,-333.74 270.48,-339.14 270.48,-339.14 270.48,-349.95 270.48,-349.95 270.48,-355.36 265.07,-360.76 259.67,-360.76" />
+<text text-anchor="middle" x="183.18" y="-342.14" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">原始回答、图片与参考依据</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M339.29,-414.19C339.29,-414.19 199.06,-414.19 199.06,-414.19 193.66,-414.19 188.25,-408.78 188.25,-403.38 188.25,-403.38 188.25,-392.57 188.25,-392.57 188.25,-387.16 193.66,-381.76 199.06,-381.76 199.06,-381.76 339.29,-381.76 339.29,-381.76 344.7,-381.76 350.1,-387.16 350.1,-392.57 350.1,-392.57 350.1,-403.38 350.1,-403.38 350.1,-408.78 344.7,-414.19 339.29,-414.19" />
+<text text-anchor="middle" x="269.18" y="-395.57" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">参考标签或可复算的源表</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="183.18,-307.33 46.83,-274.9 183.17,-242.47 319.52,-274.9 183.18,-307.33" />
+<text text-anchor="middle" x="183.18" y="-272.5" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">答案可用规则核验？</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M167.67,-205.97C167.67,-205.97 14.69,-205.97 14.69,-205.97 9.28,-205.97 3.88,-200.57 3.88,-195.16 3.88,-195.16 3.88,-184.35 3.88,-184.35 3.88,-178.95 9.28,-173.54 14.69,-173.54 14.69,-173.54 167.67,-173.54 167.67,-173.54 173.07,-173.54 178.48,-178.95 178.48,-184.35 178.48,-184.35 178.48,-195.16 178.48,-195.16 178.48,-200.57 173.07,-205.97 167.67,-205.97" />
+<text text-anchor="middle" x="91.18" y="-187.35" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按题型归一，再比对或重算</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M346.29,-205.97C346.29,-205.97 206.06,-205.97 206.06,-205.97 200.66,-205.97 195.25,-200.57 195.25,-195.16 195.25,-195.16 195.25,-184.35 195.25,-184.35 195.25,-178.95 200.66,-173.54 206.06,-173.54 206.06,-173.54 346.29,-173.54 346.29,-173.54 351.7,-173.54 357.1,-178.95 357.1,-184.35 357.1,-184.35 357.1,-195.16 357.1,-195.16 357.1,-200.57 351.7,-205.97 346.29,-205.97" />
+<text text-anchor="middle" x="276.18" y="-187.35" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">用图像证据核对主要陈述</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="183.18,-152.54 8.58,-120.11 183.17,-87.68 357.77,-120.11 183.18,-152.54" />
+<text text-anchor="middle" x="183.18" y="-117.71" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">答案正确且所需证据可读？</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M155.54,-41.8C155.54,-41.8 10.81,-41.8 10.81,-41.8 5.41,-41.8 0,-36.4 0,-30.99 0,-30.99 0,-20.19 0,-20.19 0,-14.78 5.41,-9.38 10.81,-9.38 10.81,-9.38 155.54,-9.38 155.54,-9.38 160.95,-9.38 166.35,-14.78 166.35,-20.19 166.35,-20.19 166.35,-30.99 166.35,-30.99 166.35,-36.4 160.95,-41.8 155.54,-41.8" />
+<text text-anchor="middle" x="83.18" y="-23.19" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">导出 messages 和 images</text>
+</g>
+
+<g class="node">
+<path fill="#f9e9e1" stroke="#caa599" stroke-width="1.05" d="M371.23,-51.18C371.23,-51.18 195.12,-51.18 195.12,-51.18 189.12,-51.18 183.12,-45.18 183.12,-39.18 183.12,-39.18 183.12,-12 183.12,-12 183.12,-6 189.12,0 195.12,0 195.12,0 371.23,0 371.23,0 377.23,0 383.23,-6 383.23,-12 383.23,-12 383.23,-39.18 383.23,-39.18 383.23,-45.18 377.23,-51.18 371.23,-51.18" />
+<text text-anchor="middle" x="283.18" y="-32.56" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保留原回答、参考依据与失败原</text>
+<text text-anchor="middle" x="283.18" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">因</text>
+</g>
+</g>
+</svg></div>
+</figure></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="答案校验与训练格式导出的表格"><table>
+<thead>
+<tr>
+<th>图像长边</th>
+<th>答案规则</th>
+<th style="text-align: right;">通过</th>
+<th>实测现象</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>512</td>
+<td>逐字匹配</td>
+<td style="text-align: right;">0／4</td>
+<td>大小写导致两条颜色题被误删</td>
+</tr>
+<tr>
+<td>512</td>
+<td>格式归一后匹配</td>
+<td style="text-align: right;">2／4</td>
+<td>颜色题恢复，数量和空白图题仍错误</td>
+</tr>
+<tr>
+<td>2048</td>
+<td>格式归一后匹配</td>
+<td style="text-align: right;">3／4</td>
+<td>数量题恢复，空白图题仍答了一个数字</td>
+</tr>
+</tbody>
+</table></div></section>
+<section class="method" aria-labelledby="近重复素材与重复监督"><h3 id="近重复素材与重复监督">近重复素材与重复监督</h3>
+<div class="method-row"><div class="method-copy"><p>相同文件可用哈希检出，缩放和压缩变体可通过感知哈希或图像向量找到。用于视觉问答时，图像相似的记录还要比较问题、答案和所依赖的证据。同源素材可以共享索引和划分组，同时保留不同的有效问答。 <a href="HTML分享 2/工程案例/DataFlow-MM/README.md">DataFlow-MM 去重实测</a> · <a href="https://docs.nvidia.com/nemo/curator/v26.09/curate-images/tutorials/dedup-workflow" rel="noopener noreferrer" target="_blank">NeMo 语义去重教程</a></p>
+<p>DataFlow-MM 的实测在 0.90 的图像相似度门槛下识别出压缩缩放变体，也误删了同一张图上的第二道有效题。前者可以合并图像素材，后者应保留「是什么动物」和「花瓶是什么颜色」各自的监督。 <a href="HTML分享 2/工程案例/DataFlow-MM/README.md">七条样本的判定</a></p></div><figure class="flow" data-title="近重复素材与重复监督流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大近重复素材与重复监督流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 580.43 447.40" class="flow-svg" style="--natural-width: 900px" role="img" aria-label="近重复素材与重复监督流程图">
+<title>近重复素材与重复监督流程图</title><desc>“图片、问题、答案与来源标识”进入“用文件哈希或视觉相似度找候选”。“用文件哈希或视觉相似度找候选”进入“找到相同或近重复图片？”。“找到相同或近重复图片？”在“否”时进入“建立新素材组”。“找到相同或近重复图片？”在“是”时进入“问答与证据也重复？”。“问答与证据也重复？”在“重复”时进入“保留质量较高的记录并记录重复关系”。“问答与证据也重复？”在“各有监督”时进入“保留不同问答并共享素材组”。“建立新素材组”进入“按素材组划分训练和验证集”。“保留质量较高的记录并记录重复关系”进入“按素材组划分训练和验证集”。“保留不同问答并共享素材组”进入“按素材组划分训练和验证集”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 438.76)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M161.85,-397.19C161.85,-393.51 161.85,-389.49 161.85,-385.53" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="164.2,-385.64 161.85,-378.94 159.51,-385.64 164.2,-385.64" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M161.85,-343.79C161.85,-340.22 161.85,-336.27 161.85,-332.18" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="164.2,-332.24 161.85,-325.54 159.51,-332.24 164.2,-332.24" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M158.69,-258.61C155.62,-228.26 151.02,-182.84 148.24,-155.4" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="150.6,-155.43 147.59,-149 145.93,-155.9 150.6,-155.43" />
+<text text-anchor="middle" x="163.1" y="-238.33" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">否</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M197.94,-265.27C218.67,-251.16 244.78,-233.39 266.35,-218.71" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="267.43,-220.81 271.65,-215.1 264.8,-216.93 267.43,-220.81" />
+<text text-anchor="middle" x="248.1" y="-238.33" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">是</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M149.29,-114.37C154.26,-92.04 162.85,-53.43 162.85,-53.43 162.85,-53.43 189.66,-44.52 216.69,-35.54" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="217.3,-37.81 222.92,-33.47 215.82,-33.36 217.3,-37.81" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M298.11,-159.12C293.36,-144.83 287.64,-127.6 282.75,-112.87" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="285.05,-112.35 280.72,-106.73 280.6,-113.83 285.05,-112.35" />
+<text text-anchor="middle" x="303.35" y="-129.01" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">重复</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M343.89,-165.2C373.93,-145.81 416.28,-118.47 444.83,-100.04" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="445.87,-102.16 450.23,-96.56 443.33,-98.22 445.87,-102.16" />
+<text text-anchor="middle" x="441.85" y="-129.01" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">各有监督</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M271.85,-52.94C271.85,-49.11 271.85,-45.17 271.85,-41.36" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="274.2,-41.39 271.85,-34.69 269.51,-41.39 274.2,-41.39" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M423.31,-62.36C395.58,-54.1 361.41,-43.91 332.55,-35.31" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="333.42,-33.12 326.33,-33.45 332.08,-37.61 333.42,-33.12" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M244.72,-430.12C244.72,-430.12 78.98,-430.12 78.98,-430.12 73.58,-430.12 68.18,-424.71 68.18,-419.31 68.18,-419.31 68.18,-408.5 68.18,-408.5 68.18,-403.09 73.58,-397.69 78.99,-397.69 78.99,-397.69 244.72,-397.69 244.72,-397.69 250.12,-397.69 255.53,-403.09 255.53,-408.5 255.53,-408.5 255.53,-419.31 255.53,-419.31 255.53,-424.71 250.12,-430.12 244.72,-430.12" />
+<text text-anchor="middle" x="161.85" y="-411.5" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">图片、问题、答案与来源标识</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M251.09,-376.69C251.09,-376.69 72.61,-376.69 72.61,-376.69 67.21,-376.69 61.8,-371.29 61.8,-365.88 61.8,-365.88 61.8,-355.07 61.8,-355.07 61.8,-349.67 67.21,-344.26 72.61,-344.26 72.61,-344.26 251.09,-344.26 251.09,-344.26 256.5,-344.26 261.9,-349.67 261.9,-355.07 261.9,-355.07 261.9,-365.88 261.9,-365.88 261.9,-371.29 256.5,-376.69 251.09,-376.69" />
+<text text-anchor="middle" x="161.85" y="-358.07" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">用文件哈希或视觉相似度找候选</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="161.85,-323.26 0,-290.83 161.85,-258.4 323.7,-290.83 161.85,-323.26" />
+<text text-anchor="middle" x="161.85" y="-288.43" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">找到相同或近重复图片？</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M184.09,-147.04C184.09,-147.04 107.61,-147.04 107.61,-147.04 102.21,-147.04 96.8,-141.64 96.8,-136.23 96.8,-136.23 96.8,-125.42 96.8,-125.42 96.8,-120.02 102.21,-114.61 107.61,-114.61 107.61,-114.61 184.09,-114.61 184.09,-114.61 189.5,-114.61 194.9,-120.02 194.9,-125.42 194.9,-125.42 194.9,-136.23 194.9,-136.23 194.9,-141.64 189.5,-147.04 184.09,-147.04" />
+<text text-anchor="middle" x="145.85" y="-128.42" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">建立新素材组</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="307.85,-221.9 171.5,-189.47 307.85,-157.04 444.2,-189.47 307.85,-221.9" />
+<text text-anchor="middle" x="307.85" y="-187.07" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">问答与证据也重复？</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M359.9,-104.61C359.9,-104.61 183.8,-104.61 183.8,-104.61 177.8,-104.61 171.8,-98.61 171.8,-92.61 171.8,-92.61 171.8,-65.43 171.8,-65.43 171.8,-59.43 177.8,-53.43 183.8,-53.43 183.8,-53.43 359.9,-53.43 359.9,-53.43 365.9,-53.43 371.9,-59.43 371.9,-65.43 371.9,-65.43 371.9,-92.61 371.9,-92.61 371.9,-98.61 365.9,-104.61 359.9,-104.61" />
+<text text-anchor="middle" x="271.85" y="-85.99" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保留质量较高的记录并记录重复</text>
+<text text-anchor="middle" x="271.85" y="-67.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">关系</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M552.34,-95.24C552.34,-95.24 399.36,-95.24 399.36,-95.24 393.96,-95.24 388.55,-89.83 388.55,-84.43 388.55,-84.43 388.55,-73.62 388.55,-73.62 388.55,-68.21 393.96,-62.81 399.36,-62.81 399.36,-62.81 552.34,-62.81 552.34,-62.81 557.75,-62.81 563.15,-68.21 563.15,-73.62 563.15,-73.62 563.15,-84.43 563.15,-84.43 563.15,-89.83 557.75,-95.24 552.34,-95.24" />
+<text text-anchor="middle" x="475.85" y="-76.62" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保留不同问答并共享素材组</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M348.34,-32.43C348.34,-32.43 195.36,-32.43 195.36,-32.43 189.96,-32.43 184.55,-27.02 184.55,-21.62 184.55,-21.62 184.55,-10.81 184.55,-10.81 184.55,-5.41 189.96,0 195.36,0 195.36,0 348.34,0 348.34,0 353.75,0 359.15,-5.41 359.15,-10.81 359.15,-10.81 359.15,-21.62 359.15,-21.62 359.15,-27.02 353.75,-32.43 348.34,-32.43" />
+<text text-anchor="middle" x="271.85" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按素材组划分训练和验证集</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+</section><section class="chapter" aria-labelledby="选样与配比"><h2 id="选样与配比">选样与配比</h2>
+
+<section class="method" aria-labelledby="onceselect-在训练前控制冗余"><h3 id="onceselect-在训练前控制冗余">OnceSelect 在训练前控制冗余</h3>
+<div class="method-row"><div class="method-copy"><p>OnceSelect 从已成型的图文池提取冻结表征，先聚类获得伪标签，再训练轻量选样器。筛选时利用低置信度候选并考虑多样性，产出指定预算的 SFT 子集。作者在 LLaVA-625K 上用 15% 的样本取得全量训练九项指标聚合分的 99.2%，该结果对应论文中的模型和评测条件。 <a href="https://arxiv.org/html/2605.26761v3" rel="noopener noreferrer" target="_blank">OnceSelect 论文 v3</a> · <a href="https://github.com/DMK041218/OnceSelect" rel="noopener noreferrer" target="_blank">选样代码</a></p></div><figure class="flow" data-title="OnceSelect 在训练前控制冗余流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大OnceSelect 在训练前控制冗余流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 179.13 306.86" class="flow-svg" style="--natural-width: 278px" role="img" aria-label="OnceSelect 在训练前控制冗余流程图">
+<title>OnceSelect 在训练前控制冗余流程图</title><desc>“已经验收的图文池”进入“提取冻结图文表征”。“提取冻结图文表征”进入“聚类得到伪标签”。“聚类得到伪标签”进入“训练轻量选样器”。“训练轻量选样器”进入“结合置信度和多样性选样”。“结合置信度和多样性选样”进入“按预算导出 SFT 子集”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 298.22)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M80.93,-256.73C80.93,-253.66 80.93,-250.38 80.93,-247.11" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="83.27,-247.19 80.93,-240.49 78.58,-247.19 83.27,-247.19" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M80.93,-205.3C80.93,-202.23 80.93,-198.95 80.93,-195.68" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="83.27,-195.76 80.93,-189.06 78.58,-195.76 83.27,-195.76" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M80.93,-153.87C80.93,-150.8 80.93,-147.52 80.93,-144.25" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="83.27,-144.33 80.93,-137.63 78.58,-144.33 83.27,-144.33" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M80.93,-102.44C80.93,-99.37 80.93,-96.09 80.93,-92.82" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="83.27,-92.9 80.93,-86.2 78.58,-92.9 83.27,-92.9" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M80.93,-51.01C80.93,-47.94 80.93,-44.66 80.93,-41.39" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="83.27,-41.47 80.93,-34.77 78.58,-41.47 83.27,-41.47" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M131.92,-289.58C131.92,-289.58 29.94,-289.58 29.94,-289.58 24.53,-289.58 19.13,-284.18 19.13,-278.77 19.13,-278.77 19.13,-267.96 19.13,-267.96 19.13,-262.56 24.53,-257.15 29.94,-257.15 29.94,-257.15 131.91,-257.15 131.91,-257.15 137.32,-257.15 142.72,-262.56 142.72,-267.96 142.72,-267.96 142.72,-278.77 142.72,-278.77 142.72,-284.18 137.32,-289.58 131.92,-289.58" />
+<text text-anchor="middle" x="80.93" y="-270.96" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">已经验收的图文池</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M131.91,-238.15C131.91,-238.15 29.94,-238.15 29.94,-238.15 24.53,-238.15 19.13,-232.75 19.13,-227.34 19.13,-227.34 19.13,-216.53 19.13,-216.53 19.13,-211.12 24.53,-205.72 29.94,-205.72 29.94,-205.72 131.91,-205.72 131.91,-205.72 137.32,-205.72 142.72,-211.12 142.72,-216.53 142.72,-216.53 142.72,-227.34 142.72,-227.34 142.72,-232.75 137.32,-238.15 131.91,-238.15" />
+<text text-anchor="middle" x="80.93" y="-219.53" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">提取冻结图文表征</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M125.54,-186.72C125.54,-186.72 36.31,-186.72 36.31,-186.72 30.91,-186.72 25.5,-181.31 25.5,-175.91 25.5,-175.91 25.5,-165.1 25.5,-165.1 25.5,-159.69 30.91,-154.29 36.31,-154.29 36.31,-154.29 125.54,-154.29 125.54,-154.29 130.95,-154.29 136.35,-159.69 136.35,-165.1 136.35,-165.1 136.35,-175.91 136.35,-175.91 136.35,-181.31 130.95,-186.72 125.54,-186.72" />
+<text text-anchor="middle" x="80.93" y="-168.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">聚类得到伪标签</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M125.54,-135.29C125.54,-135.29 36.31,-135.29 36.31,-135.29 30.91,-135.29 25.5,-129.88 25.5,-124.48 25.5,-124.48 25.5,-113.67 25.5,-113.67 25.5,-108.26 30.91,-102.86 36.31,-102.86 36.31,-102.86 125.54,-102.86 125.54,-102.86 130.95,-102.86 136.35,-108.26 136.35,-113.67 136.35,-113.67 136.35,-124.48 136.35,-124.48 136.35,-129.88 130.95,-135.29 125.54,-135.29" />
+<text text-anchor="middle" x="80.93" y="-116.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">训练轻量选样器</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M151.04,-83.86C151.04,-83.86 10.81,-83.86 10.81,-83.86 5.41,-83.86 0,-78.45 0,-73.05 0,-73.05 0,-62.24 0,-62.24 0,-56.83 5.41,-51.43 10.81,-51.43 10.81,-51.43 151.04,-51.43 151.04,-51.43 156.45,-51.43 161.85,-56.83 161.85,-62.24 161.85,-62.24 161.85,-73.05 161.85,-73.05 161.85,-78.45 156.45,-83.86 151.04,-83.86" />
+<text text-anchor="middle" x="80.93" y="-65.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">结合置信度和多样性选样</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M139.42,-32.43C139.42,-32.43 22.44,-32.43 22.44,-32.43 17.03,-32.43 11.63,-27.02 11.63,-21.62 11.63,-21.62 11.63,-10.81 11.63,-10.81 11.63,-5.41 17.03,0 22.44,0 22.44,0 139.42,0 139.42,0 144.82,0 150.23,-5.41 150.23,-10.81 150.23,-10.81 150.23,-21.62 150.23,-21.62 150.23,-27.02 144.82,-32.43 139.42,-32.43" />
+<text text-anchor="middle" x="80.93" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按预算导出 SFT 子集</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="mmfinereason-按试答难度构造子集"><h3 id="mmfinereason-按试答难度构造子集">MMFineReason 按试答难度构造子集</h3>
+<div class="method-row"><div class="method-copy"><p>MMFineReason 清洗多来源视觉推理题，用较强教师生成推理轨迹，再用 Qwen3-VL-4B-Thinking 对问题做四次试答，以正确次数定义难度。将试答全错的题与对应教师轨迹组成一个 SFT 子集，作者报告约 12.3 万条的难题子集在所用评测组上接近全量训练。题目难度会随试答模型和采样设置变化。 <a href="https://arxiv.org/html/2601.21821v1" rel="noopener noreferrer" target="_blank">MMFineReason 论文 §3、§5</a> · <a href="https://huggingface.co/collections/OpenDataArena/mmfinereason" rel="noopener noreferrer" target="_blank">数据和模型</a></p></div><figure class="flow" data-title="MMFineReason 按试答难度构造子集流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大MMFineReason 按试答难度构造子集流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 320.00 358.29" class="flow-svg" style="--natural-width: 496px" role="img" aria-label="MMFineReason 按试答难度构造子集流程图">
+<title>MMFineReason 按试答难度构造子集流程图</title><desc>“多来源视觉推理题与参考答案”进入“清洗题目并归一参考答案”。“清洗题目并归一参考答案”进入“教师模型生成推理轨迹”。“清洗题目并归一参考答案”进入“试答模型每题作答四次”。“试答模型每题作答四次”进入“按答对次数标记难度”。“按答对次数标记难度”进入“选出四次均答错的问题”。“教师模型生成推理轨迹”进入“按样本标识关联教师轨迹”。“选出四次均答错的问题”进入“按样本标识关联教师轨迹”。“按样本标识关联教师轨迹”进入“导出难题 SFT 子集”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 349.65)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M153.55,-308.16C153.55,-305.09 153.55,-301.81 153.55,-298.54" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="155.9,-298.62 153.55,-291.92 151.21,-298.62 155.9,-298.62" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M141.55,-257.05C128.33,-240.16 106.94,-212.86 91.89,-193.64" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="93.78,-192.25 87.8,-188.42 90.09,-195.14 93.78,-192.25" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M174.43,-256.73C179.97,-252.58 186.04,-248.03 191.87,-243.66" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="193.14,-245.64 197.1,-239.75 190.33,-241.89 193.14,-245.64" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M86.55,-154.19C99.77,-137.3 121.16,-110 136.21,-90.78" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="138.01,-92.28 140.3,-85.56 134.32,-89.39 138.01,-92.28" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M224.3,-205.3C225.25,-202.14 226.28,-198.75 227.3,-195.39" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="229.55,-196.07 229.25,-188.98 225.06,-194.71 229.55,-196.07" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M229.8,-153.87C228.85,-150.71 227.82,-147.32 226.8,-143.96" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="229.04,-143.28 224.85,-137.55 224.55,-144.64 229.04,-143.28" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M198.67,-102.44C193.13,-98.29 187.06,-93.74 181.23,-89.37" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="182.77,-87.6 176,-85.46 179.96,-91.35 182.77,-87.6" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M153.55,-51.01C153.55,-47.94 153.55,-44.66 153.55,-41.39" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="155.9,-41.47 153.55,-34.77 151.21,-41.47 155.9,-41.47" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M236.42,-341.01C236.42,-341.01 70.68,-341.01 70.68,-341.01 65.28,-341.01 59.88,-335.61 59.88,-330.2 59.88,-330.2 59.88,-319.39 59.88,-319.39 59.88,-313.99 65.28,-308.58 70.69,-308.58 70.69,-308.58 236.42,-308.58 236.42,-308.58 241.82,-308.58 247.23,-313.99 247.23,-319.39 247.23,-319.39 247.23,-330.2 247.23,-330.2 247.23,-335.61 241.82,-341.01 236.42,-341.01" />
+<text text-anchor="middle" x="153.55" y="-322.39" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">多来源视觉推理题与参考答案</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M223.67,-289.58C223.67,-289.58 83.43,-289.58 83.43,-289.58 78.03,-289.58 72.63,-284.18 72.63,-278.77 72.63,-278.77 72.63,-267.96 72.63,-267.96 72.63,-262.56 78.03,-257.15 83.44,-257.15 83.44,-257.15 223.67,-257.15 223.67,-257.15 229.07,-257.15 234.48,-262.56 234.48,-267.96 234.48,-267.96 234.48,-278.77 234.48,-278.77 234.48,-284.18 229.07,-289.58 223.67,-289.58" />
+<text text-anchor="middle" x="153.55" y="-270.96" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">清洗题目并归一参考答案</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M138.29,-186.72C138.29,-186.72 10.81,-186.72 10.81,-186.72 5.41,-186.72 0,-181.31 0,-175.91 0,-175.91 0,-165.1 0,-165.1 0,-159.69 5.41,-154.29 10.81,-154.29 10.81,-154.29 138.29,-154.29 138.29,-154.29 143.7,-154.29 149.1,-159.69 149.1,-165.1 149.1,-165.1 149.1,-175.91 149.1,-175.91 149.1,-181.31 143.7,-186.72 138.29,-186.72" />
+<text text-anchor="middle" x="74.55" y="-168.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">教师模型生成推理轨迹</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M283.29,-238.15C283.29,-238.15 155.81,-238.15 155.81,-238.15 150.41,-238.15 145,-232.75 145,-227.34 145,-227.34 145,-216.53 145,-216.53 145,-211.12 150.41,-205.72 155.81,-205.72 155.81,-205.72 283.29,-205.72 283.29,-205.72 288.7,-205.72 294.1,-211.12 294.1,-216.53 294.1,-216.53 294.1,-227.34 294.1,-227.34 294.1,-232.75 288.7,-238.15 283.29,-238.15" />
+<text text-anchor="middle" x="219.55" y="-219.53" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">试答模型每题作答四次</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M291.92,-186.72C291.92,-186.72 177.19,-186.72 177.19,-186.72 171.78,-186.72 166.38,-181.31 166.38,-175.91 166.38,-175.91 166.38,-165.1 166.38,-165.1 166.38,-159.69 171.78,-154.29 177.19,-154.29 177.19,-154.29 291.92,-154.29 291.92,-154.29 297.32,-154.29 302.73,-159.69 302.73,-165.1 302.73,-165.1 302.73,-175.91 302.73,-175.91 302.73,-181.31 297.32,-186.72 291.92,-186.72" />
+<text text-anchor="middle" x="234.55" y="-168.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按答对次数标记难度</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M283.29,-135.29C283.29,-135.29 155.81,-135.29 155.81,-135.29 150.41,-135.29 145,-129.88 145,-124.48 145,-124.48 145,-113.67 145,-113.67 145,-108.26 150.41,-102.86 155.81,-102.86 155.81,-102.86 283.29,-102.86 283.29,-102.86 288.7,-102.86 294.1,-108.26 294.1,-113.67 294.1,-113.67 294.1,-124.48 294.1,-124.48 294.1,-129.88 288.7,-135.29 283.29,-135.29" />
+<text text-anchor="middle" x="219.55" y="-116.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">选出四次均答错的问题</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M223.67,-83.86C223.67,-83.86 83.44,-83.86 83.44,-83.86 78.03,-83.86 72.63,-78.45 72.63,-73.05 72.63,-73.05 72.63,-62.24 72.63,-62.24 72.63,-56.83 78.03,-51.43 83.44,-51.43 83.44,-51.43 223.67,-51.43 223.67,-51.43 229.07,-51.43 234.48,-56.83 234.48,-62.24 234.48,-62.24 234.48,-73.05 234.48,-73.05 234.48,-78.45 229.07,-83.86 223.67,-83.86" />
+<text text-anchor="middle" x="153.55" y="-65.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按样本标识关联教师轨迹</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M205.67,-32.43C205.67,-32.43 101.44,-32.43 101.44,-32.43 96.03,-32.43 90.62,-27.02 90.62,-21.62 90.62,-21.62 90.62,-10.81 90.62,-10.81 90.62,-5.41 96.03,0 101.44,0 101.44,0 205.67,0 205.67,0 211.07,0 216.48,-5.41 216.48,-10.81 216.48,-10.81 216.48,-21.62 216.48,-21.62 216.48,-27.02 211.07,-32.43 205.67,-32.43" />
+<text text-anchor="middle" x="153.55" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">导出难题 SFT 子集</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="dataflex-在训练中调整样本和领域权重"><h3 id="dataflex-在训练中调整样本和领域权重">DataFlex 在训练中调整样本和领域权重</h3>
+<div class="method-row"><div class="method-copy"><p>DataFlex 从通过前置清洗的数据中取候选样本。配置可以选择按样本分数选子集、按领域调整混合权重，或在损失计算时调整样本权重。训练期的策略按配置间隔更新，损失、梯度对齐或领域统计可以用于更新决策。 <a href="https://arxiv.org/abs/2603.26164" rel="noopener noreferrer" target="_blank">DataFlex 论文</a> · <a href="https://github.com/OpenDCAI/DataFlex" rel="noopener noreferrer" target="_blank">DataFlex 官方工程</a></p>
+<p>本地微型模型实测中，8 条构造输入里有 6 条含监督 token。高损失模式选出损失最高的两条。更换候选池但复用同一目录和步号时，曾直接读回旧索引，因此复现时需要记录步骤、候选池与缓存对应关系。 <a href="HTML分享 2/工程案例/README.md#dataflex-基于-loss-的选样">本地 loss 选样实测</a></p></div><figure class="flow" data-title="DataFlex 在训练中调整样本和领域权重流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大DataFlex 在训练中调整样本和领域权重流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 540.58 294.43" class="flow-svg" style="--natural-width: 838px" role="img" aria-label="DataFlex 在训练中调整样本和领域权重流程图">
+<title>DataFlex 在训练中调整样本和领域权重流程图</title><desc>“已准备好的数据与当前模型”进入“读取训练步与配置的策略”。“读取训练步与配置的策略”在“选样”时进入“估计逐样本损失或梯度信号”。“读取训练步与配置的策略”在“混合”时进入“更新领域采样比例”。“读取训练步与配置的策略”在“加权”时进入“计算样本损失权重”。“估计逐样本损失或梯度信号”进入“形成本轮训练批次与损失”。“更新领域采样比例”进入“形成本轮训练批次与损失”。“计算样本损失权重”进入“形成本轮训练批次与损失”。“形成本轮训练批次与损失”进入“更新模型”。“更新模型”在“到策略更新步”时进入“读取训练步与配置的策略”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 285.79)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M341.3,-244.22C341.3,-240.54 341.3,-236.52 341.3,-232.56" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="343.65,-232.67 341.3,-225.97 338.96,-232.67 343.65,-232.67" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M281.75,-190.81C243.83,-180.82 194.61,-167.85 155.18,-157.46" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="155.78,-155.19 148.7,-155.76 154.59,-159.73 155.78,-155.19" />
+<text text-anchor="middle" x="255.8" y="-171.22" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">选样</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M320.89,-190.98C308.87,-181.84 293.52,-170.16 280.48,-160.25" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="282.13,-158.55 275.37,-156.36 279.29,-162.29 282.13,-158.55" />
+<text text-anchor="middle" x="318.8" y="-171.22" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">混合</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M353.59,-190.98C360.48,-182.28 369.19,-171.28 376.78,-161.69" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="378.61,-163.17 380.93,-156.46 374.93,-160.26 378.61,-163.17" />
+<text text-anchor="middle" x="383.8" y="-171.22" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">加权</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M140.52,-121.88C174.27,-111.93 218.03,-99.03 253.2,-88.66" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="253.48,-91.02 259.25,-86.88 252.16,-86.52 253.48,-91.02" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M267.45,-122.05C275.53,-113.18 285.79,-101.92 294.65,-92.21" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="296.2,-93.98 298.98,-87.45 292.74,-90.82 296.2,-93.98" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M375.75,-122.05C364.92,-112.99 351.12,-101.45 339.34,-91.59" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="341.09,-90 334.45,-87.5 338.08,-93.6 341.09,-90" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M349.12,-52.93C360.84,-47.65 374.03,-41.7 386.24,-36.19" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="386.86,-38.48 392.01,-33.59 384.94,-34.21 386.86,-38.48" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M433.61,-32.73C443.63,-61.98 464.3,-122.36 464.3,-122.36 464.3,-122.36 464.3,-154.79 464.3,-154.79 464.3,-154.79 421.46,-172.8 386.35,-187.56" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="385.51,-185.37 380.24,-190.13 387.33,-189.7 385.51,-185.37" />
+<text text-anchor="middle" x="491.8" y="-102.29" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">到策略更新步</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M417.79,-277.15C417.79,-277.15 264.81,-277.15 264.81,-277.15 259.4,-277.15 254,-271.75 254,-266.34 254,-266.34 254,-255.53 254,-255.53 254,-250.12 259.4,-244.72 264.81,-244.72 264.81,-244.72 417.79,-244.72 417.79,-244.72 423.2,-244.72 428.6,-250.12 428.6,-255.53 428.6,-255.53 428.6,-266.34 428.6,-266.34 428.6,-271.75 423.2,-277.15 417.79,-277.15" />
+<text text-anchor="middle" x="341.3" y="-258.53" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">已准备好的数据与当前模型</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M411.42,-223.72C411.42,-223.72 271.19,-223.72 271.19,-223.72 265.78,-223.72 260.38,-218.31 260.38,-212.91 260.38,-212.91 260.38,-202.1 260.38,-202.1 260.38,-196.69 265.78,-191.29 271.19,-191.29 271.19,-191.29 411.42,-191.29 411.42,-191.29 416.82,-191.29 422.23,-196.69 422.23,-202.1 422.23,-202.1 422.23,-212.91 422.23,-212.91 422.23,-218.31 416.82,-223.72 411.42,-223.72" />
+<text text-anchor="middle" x="341.3" y="-205.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">读取训练步与配置的策略</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M163.79,-154.79C163.79,-154.79 10.81,-154.79 10.81,-154.79 5.41,-154.79 0,-149.38 0,-143.98 0,-143.98 0,-133.17 0,-133.17 0,-127.76 5.41,-122.36 10.81,-122.36 10.81,-122.36 163.79,-122.36 163.79,-122.36 169.2,-122.36 174.6,-127.76 174.6,-133.17 174.6,-133.17 174.6,-143.98 174.6,-143.98 174.6,-149.38 169.2,-154.79 163.79,-154.79" />
+<text text-anchor="middle" x="87.3" y="-136.17" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">估计逐样本损失或梯度信号</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M304.29,-154.79C304.29,-154.79 202.31,-154.79 202.31,-154.79 196.91,-154.79 191.5,-149.38 191.5,-143.98 191.5,-143.98 191.5,-133.17 191.5,-133.17 191.5,-127.76 196.91,-122.36 202.31,-122.36 202.31,-122.36 304.29,-122.36 304.29,-122.36 309.7,-122.36 315.1,-127.76 315.1,-133.17 315.1,-133.17 315.1,-143.98 315.1,-143.98 315.1,-149.38 309.7,-154.79 304.29,-154.79" />
+<text text-anchor="middle" x="253.3" y="-136.17" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">更新领域采样比例</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M445.29,-154.79C445.29,-154.79 343.31,-154.79 343.31,-154.79 337.9,-154.79 332.5,-149.38 332.5,-143.98 332.5,-143.98 332.5,-133.17 332.5,-133.17 332.5,-127.76 337.9,-122.36 343.31,-122.36 343.31,-122.36 445.29,-122.36 445.29,-122.36 450.7,-122.36 456.1,-127.76 456.1,-133.17 456.1,-133.17 456.1,-143.98 456.1,-143.98 456.1,-149.38 450.7,-154.79 445.29,-154.79" />
+<text text-anchor="middle" x="394.3" y="-136.17" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">计算样本损失权重</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M384.42,-85.86C384.42,-85.86 244.19,-85.86 244.19,-85.86 238.78,-85.86 233.38,-80.45 233.38,-75.05 233.38,-75.05 233.38,-64.24 233.38,-64.24 233.38,-58.83 238.78,-53.43 244.19,-53.43 244.19,-53.43 384.42,-53.43 384.42,-53.43 389.82,-53.43 395.23,-58.83 395.23,-64.24 395.23,-64.24 395.23,-75.05 395.23,-75.05 395.23,-80.45 389.82,-85.86 384.42,-85.86" />
+<text text-anchor="middle" x="314.3" y="-67.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">形成本轮训练批次与损失</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M453.79,-32.43C453.79,-32.43 402.81,-32.43 402.81,-32.43 397.4,-32.43 392,-27.02 392,-21.62 392,-21.62 392,-10.81 392,-10.81 392,-5.41 397.4,0 402.81,0 402.81,0 453.79,0 453.79,0 459.2,0 464.6,-5.41 464.6,-10.81 464.6,-10.81 464.6,-21.62 464.6,-21.62 464.6,-27.02 459.2,-32.43 453.79,-32.43" />
+<text text-anchor="middle" x="428.3" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">更新模型</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+</section><section class="chapter" aria-labelledby="工程项目对照"><h2 id="工程项目对照">工程项目对照</h2>
+<div class="table-wrap" tabindex="0" role="region" aria-label="工程项目对照的表格"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>可复用接口</th>
+<th>接入所需的资产与条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DataFlow / DataFlow-MM</td>
+<td>生成、评估、过滤和精炼算子通过 <code>FileStorage</code> 读写中间记录。</td>
+<td>两个仓库的顶层包名均为 <code>dataflow</code>，适合分别安装。DataFlow-MM 的数据入口提供带上下文的 VQA 和区域描述样本，定位推理还需要视觉模型服务。 <a href="HTML分享 2/调研/DataFlow-MM补充调研.md">DataFlow-MM 工程调研</a> · <a href="https://huggingface.co/collections/OpenDCAI/dataflow-mm-datasets" rel="noopener noreferrer" target="_blank">公开数据</a></td>
+</tr>
+<tr>
+<td>Data-Juicer</td>
+<td>用配置编排统计、过滤、去重和采样，保存各算子的输入输出统计。</td>
+<td>像素下限用 <code>image_shape_filter</code>，文件字节数用 <code>image_size_filter</code>。两个算子对应不同的素材规格。 <a href="https://arxiv.org/html/2501.14755v3" rel="noopener noreferrer" target="_blank">Data-Juicer 2.0 论文</a> · <a href="HTML分享 2/调研/公开链路检索.md">算子对照</a></td>
+</tr>
+<tr>
+<td>NeMo Curator</td>
+<td>用图像嵌入复用美学、安全筛查和语义去重的计算。</td>
+<td>图像教程用 WebDataset 打包素材，图像读取和去重分别要核对 DALI 与 RAPIDS 环境。 <a href="https://docs.nvidia.com/nemo/curator/v26.09/curate-images" rel="noopener noreferrer" target="_blank">图像清洗文档</a> · <a href="HTML分享 2/工程案例/NeMo-Curator/README.md">本地核验</a></td>
+</tr>
+<tr>
+<td>DataFlex</td>
+<td>统一配置选样器、领域混合器和样本加权器。</td>
+<td>训练循环提供损失、领域或梯度信号，多模态组件按使用版本的仓库配置核对。 <a href="https://github.com/OpenDCAI/DataFlex" rel="noopener noreferrer" target="_blank">官方工程</a> · <a href="HTML分享 2/工程案例/README.md#dataflex-基于-loss-的选样">本地选样实测</a></td>
+</tr>
+<tr>
+<td>DataPrep-Bench</td>
+<td>纯文本数据构造、选择和质量评估共享微调与下游评测协议。</td>
+<td>验证自定义质量指标时，需要候选数据、参考集以及对应的下游成绩。 <a href="https://github.com/OpenDCAI/Data-Preparation-Bench" rel="noopener noreferrer" target="_blank">官方工程</a> · <a href="HTML分享 2/调研/DataPrep-Bench补充调研.md">指标复现说明</a></td>
+</tr>
+</tbody>
+</table></div>
+
+</section><section class="chapter" aria-labelledby="怎样验证筛选结果与训练收益"><h2 id="怎样验证筛选结果与训练收益">怎样验证筛选结果与训练收益</h2>
+
+<section class="method" aria-labelledby="datacomp-vlm-的过滤与配比对照"><h3 id="datacomp-vlm-的过滤与配比对照">DataComp-VLM 的过滤与配比对照</h3>
+<div class="method-row"><div class="method-copy"><p>DataComp-VLM 在已经预筛的多来源池上比较额外过滤和数据混合。额外质量过滤的收益多为小幅变化，论文另有配比实验并检查预训练差异在下游 SFT 后的表现。借用这个对照思路时，可以固定候选池、基座与训练 token 预算，分别改变过滤或配比，并记录域覆盖、重复采样率与分任务结果。 <a href="https://arxiv.org/html/2606.28551v3" rel="noopener noreferrer" target="_blank">DataComp-VLM 论文 §4–5</a> · <a href="HTML分享 2/工程案例/DCVLM/README.md">本地配比机制实测</a></p>
+<p>训练前可先用独立人工标签测过滤效果。图表、页面及同一底图派生的变体应按来源分组，再划分标定与验证。对保留、剔除及规则重叠命中的记录抽检，统计应留误删、应删误留和各任务覆盖。进入训练对照后，再把这些筛选指标与独立下游成绩对应起来。 <a href="https://arxiv.org/html/2501.14755v3" rel="noopener noreferrer" target="_blank">Data-Juicer 2.0 论文</a> · <a href="HTML分享 2/工程案例/README.md">第一阶段样本核验</a></p></div><figure class="flow" data-title="DataComp-VLM 的过滤与配比对照流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大DataComp-VLM 的过滤与配比对照流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 459.63 204.00" class="flow-svg" style="--natural-width: 713px" role="img" aria-label="DataComp-VLM 的过滤与配比对照流程图">
+<title>DataComp-VLM 的过滤与配比对照流程图</title><desc>“固定候选池、基座和训练预算”进入“保留原配方作为基线”。“固定候选池、基座和训练预算”进入“保持配比并调整过滤”。“固定候选池、基座和训练预算”进入“保持过滤并调整配比”。“保留原配方作为基线”进入“按同一协议训练”。“保持配比并调整过滤”进入“按同一协议训练”。“保持过滤并调整配比”进入“按同一协议训练”。“按同一协议训练”进入“比较分任务成绩和数据覆盖”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 195.36)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M172.76,-153.87C157.56,-148.95 140.63,-143.48 124.9,-138.4" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="125.65,-136.18 118.55,-136.35 124.21,-140.64 125.65,-136.18" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M221.18,-153.87C221.18,-150.8 221.18,-147.52 221.18,-144.25" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="223.52,-144.33 221.18,-137.63 218.83,-144.33 223.52,-144.33" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M269.59,-153.87C284.79,-148.95 301.72,-143.48 317.45,-138.4" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="318.14,-140.64 323.8,-136.35 316.7,-136.18 318.14,-140.64" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M116.59,-102.44C131.79,-97.52 148.72,-92.05 164.45,-86.97" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="165.14,-89.21 170.8,-84.92 163.7,-84.75 165.14,-89.21" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M221.18,-102.44C221.18,-99.37 221.18,-96.09 221.18,-92.82" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="223.52,-92.9 221.18,-86.2 218.83,-92.9 223.52,-92.9" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M325.76,-102.44C310.56,-97.52 293.63,-92.05 277.9,-86.97" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="278.65,-84.75 271.55,-84.92 277.21,-89.21 278.65,-84.75" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M221.18,-51.01C221.18,-47.94 221.18,-44.66 221.18,-41.39" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="223.52,-41.47 221.18,-34.77 218.83,-41.47 223.52,-41.47" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M304.04,-186.72C304.04,-186.72 138.31,-186.72 138.31,-186.72 132.91,-186.72 127.5,-181.31 127.5,-175.91 127.5,-175.91 127.5,-165.1 127.5,-165.1 127.5,-159.69 132.91,-154.29 138.31,-154.29 138.31,-154.29 304.04,-154.29 304.04,-154.29 309.45,-154.29 314.85,-159.69 314.85,-165.1 314.85,-165.1 314.85,-175.91 314.85,-175.91 314.85,-181.31 309.45,-186.72 304.04,-186.72" />
+<text text-anchor="middle" x="221.18" y="-168.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">固定候选池、基座和训练预算</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M125.54,-135.29C125.54,-135.29 10.81,-135.29 10.81,-135.29 5.41,-135.29 0,-129.88 0,-124.48 0,-124.48 0,-113.67 0,-113.67 0,-108.26 5.41,-102.86 10.81,-102.86 10.81,-102.86 125.54,-102.86 125.54,-102.86 130.95,-102.86 136.35,-108.26 136.35,-113.67 136.35,-113.67 136.35,-124.48 136.35,-124.48 136.35,-129.88 130.95,-135.29 125.54,-135.29" />
+<text text-anchor="middle" x="68.18" y="-116.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保留原配方作为基线</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M278.54,-135.29C278.54,-135.29 163.81,-135.29 163.81,-135.29 158.41,-135.29 153,-129.88 153,-124.48 153,-124.48 153,-113.67 153,-113.67 153,-108.26 158.41,-102.86 163.81,-102.86 163.81,-102.86 278.54,-102.86 278.54,-102.86 283.95,-102.86 289.35,-108.26 289.35,-113.67 289.35,-113.67 289.35,-124.48 289.35,-124.48 289.35,-129.88 283.95,-135.29 278.54,-135.29" />
+<text text-anchor="middle" x="221.18" y="-116.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保持配比并调整过滤</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M431.54,-135.29C431.54,-135.29 316.81,-135.29 316.81,-135.29 311.4,-135.29 306,-129.88 306,-124.48 306,-124.48 306,-113.67 306,-113.67 306,-108.26 311.4,-102.86 316.81,-102.86 316.81,-102.86 431.54,-102.86 431.54,-102.86 436.95,-102.86 442.35,-108.26 442.35,-113.67 442.35,-113.67 442.35,-124.48 442.35,-124.48 442.35,-129.88 436.95,-135.29 431.54,-135.29" />
+<text text-anchor="middle" x="374.18" y="-116.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保持过滤并调整配比</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M265.79,-83.86C265.79,-83.86 176.56,-83.86 176.56,-83.86 171.16,-83.86 165.75,-78.45 165.75,-73.05 165.75,-73.05 165.75,-62.24 165.75,-62.24 165.75,-56.83 171.16,-51.43 176.56,-51.43 176.56,-51.43 265.79,-51.43 265.79,-51.43 271.2,-51.43 276.6,-56.83 276.6,-62.24 276.6,-62.24 276.6,-73.05 276.6,-73.05 276.6,-78.45 271.2,-83.86 265.79,-83.86" />
+<text text-anchor="middle" x="221.18" y="-65.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按同一协议训练</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M297.67,-32.43C297.67,-32.43 144.69,-32.43 144.69,-32.43 139.28,-32.43 133.88,-27.02 133.88,-21.62 133.88,-21.62 133.88,-10.81 133.88,-10.81 133.88,-5.41 139.28,0 144.69,0 144.69,0 297.67,0 297.67,0 303.07,0 308.48,-5.41 308.48,-10.81 308.48,-10.81 308.48,-21.62 308.48,-21.62 308.48,-27.02 303.07,-32.43 297.67,-32.43" />
+<text text-anchor="middle" x="221.18" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">比较分任务成绩和数据覆盖</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+<section class="method" aria-labelledby="dataprep-bench-用训练前指标预测效用"><h3 id="dataprep-bench-用训练前指标预测效用">DataPrep-Bench 用训练前指标预测效用</h3>
+<div class="method-row"><div class="method-copy"><p>DataPrep-Bench 的分布对齐得分（DAS）在纯文本上比较候选语料和目标域参考集的嵌入分布，用最大均值差异（MMD）的负值打分。实际微调的下游成绩用来验证这个分数是否能为候选语料排序。迁移到图文时，可以把表示换成冻结图文编码器的向量，用同一协议建立独立成绩对照。 <a href="https://github.com/OpenDCAI/Data-Preparation-Bench" rel="noopener noreferrer" target="_blank">DataPrep-Bench 仓库</a> · <a href="HTML分享 2/调研/DataPrep-Bench补充调研.md#23-赛道三data-quality-evaluation-与-das训练前数据质量预测">DAS 算法与评估</a></p></div><figure class="flow" data-title="DataPrep-Bench 用训练前指标预测效用流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大DataPrep-Bench 用训练前指标预测效用流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 350.38 255.43" class="flow-svg" style="--natural-width: 544px" role="img" aria-label="DataPrep-Bench 用训练前指标预测效用流程图">
+<title>DataPrep-Bench 用训练前指标预测效用流程图</title><desc>“候选训练数据”进入“用同一编码器提取嵌入”。“目标域参考数据”进入“用同一编码器提取嵌入”。“用同一编码器提取嵌入”进入“计算两组分布的 MMD”。“计算两组分布的 MMD”进入“按 DAS 为候选数据排序”。“候选训练数据”进入“固定条件微调并测下游表现”。“按 DAS 为候选数据排序”进入“比较代理排序与实测成绩”。“固定条件微调并测下游表现”进入“比较代理排序与实测成绩”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 246.79)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M184.97,-205.3C170.26,-200.38 153.88,-194.91 138.67,-189.83" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="139.68,-187.7 132.58,-187.8 138.19,-192.14 139.68,-187.7" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M233.93,-205.62C236.21,-189.18 239.86,-162.86 242.51,-143.75" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="244.8,-144.33 243.4,-137.37 240.16,-143.68 244.8,-144.33" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M79.69,-153.87C78.86,-150.71 77.97,-147.32 77.08,-143.96" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="79.37,-143.45 75.4,-137.57 74.84,-144.64 79.37,-143.45" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M83.8,-205.3C83.8,-202.23 83.8,-198.95 83.8,-195.68" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="86.15,-195.76 83.8,-189.06 81.46,-195.76 86.15,-195.76" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M82.19,-102.44C84.82,-98.83 87.66,-94.92 90.45,-91.09" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="92.22,-92.64 94.27,-85.85 88.43,-89.88 92.22,-92.64" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M122.94,-51.01C126.94,-47.13 131.29,-42.91 135.53,-38.8" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="137.09,-40.55 140.27,-34.21 133.82,-37.19 137.09,-40.55" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M233.28,-102.62C217.32,-82.93 191.8,-51.43 191.8,-51.43 191.8,-51.43 185.94,-45.54 179.09,-38.64" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="180.9,-37.13 174.51,-34.03 177.57,-40.44 180.9,-37.13" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M270.04,-238.15C270.04,-238.15 193.56,-238.15 193.56,-238.15 188.16,-238.15 182.75,-232.75 182.75,-227.34 182.75,-227.34 182.75,-216.53 182.75,-216.53 182.75,-211.12 188.16,-205.72 193.56,-205.72 193.56,-205.72 270.04,-205.72 270.04,-205.72 275.45,-205.72 280.85,-211.12 280.85,-216.53 280.85,-216.53 280.85,-227.34 280.85,-227.34 280.85,-232.75 275.45,-238.15 270.04,-238.15" />
+<text text-anchor="middle" x="231.8" y="-219.53" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">候选训练数据</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M147.54,-186.72C147.54,-186.72 20.06,-186.72 20.06,-186.72 14.66,-186.72 9.25,-181.31 9.25,-175.91 9.25,-175.91 9.25,-165.1 9.25,-165.1 9.25,-159.69 14.66,-154.29 20.06,-154.29 20.06,-154.29 147.54,-154.29 147.54,-154.29 152.95,-154.29 158.35,-159.69 158.35,-165.1 158.35,-165.1 158.35,-175.91 158.35,-175.91 158.35,-181.31 152.95,-186.72 147.54,-186.72" />
+<text text-anchor="middle" x="83.8" y="-168.1" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">用同一编码器提取嵌入</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M128.42,-238.15C128.42,-238.15 39.19,-238.15 39.19,-238.15 33.78,-238.15 28.38,-232.75 28.38,-227.34 28.38,-227.34 28.38,-216.53 28.38,-216.53 28.38,-211.12 33.78,-205.72 39.19,-205.72 39.19,-205.72 128.42,-205.72 128.42,-205.72 133.82,-205.72 139.23,-211.12 139.23,-216.53 139.23,-216.53 139.23,-227.34 139.23,-227.34 139.23,-232.75 133.82,-238.15 128.42,-238.15" />
+<text text-anchor="middle" x="83.8" y="-219.53" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">目标域参考数据</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M130.79,-135.29C130.79,-135.29 10.81,-135.29 10.81,-135.29 5.41,-135.29 0,-129.88 0,-124.48 0,-124.48 0,-113.67 0,-113.67 0,-108.26 5.41,-102.86 10.81,-102.86 10.81,-102.86 130.79,-102.86 130.79,-102.86 136.2,-102.86 141.6,-108.26 141.6,-113.67 141.6,-113.67 141.6,-124.48 141.6,-124.48 141.6,-129.88 136.2,-135.29 130.79,-135.29" />
+<text text-anchor="middle" x="70.8" y="-116.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">计算两组分布的 MMD</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M172.42,-83.86C172.42,-83.86 41.19,-83.86 41.19,-83.86 35.78,-83.86 30.38,-78.45 30.38,-73.05 30.38,-73.05 30.38,-62.24 30.38,-62.24 30.38,-56.83 35.78,-51.43 41.19,-51.43 41.19,-51.43 172.42,-51.43 172.42,-51.43 177.82,-51.43 183.23,-56.83 183.23,-62.24 183.23,-62.24 183.23,-73.05 183.23,-73.05 183.23,-78.45 177.82,-83.86 172.42,-83.86" />
+<text text-anchor="middle" x="106.8" y="-65.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">按 DAS 为候选数据排序</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M322.29,-135.29C322.29,-135.29 169.31,-135.29 169.31,-135.29 163.91,-135.29 158.5,-129.88 158.5,-124.48 158.5,-124.48 158.5,-113.67 158.5,-113.67 158.5,-108.26 163.91,-102.86 169.31,-102.86 169.31,-102.86 322.29,-102.86 322.29,-102.86 327.7,-102.86 333.1,-108.26 333.1,-113.67 333.1,-113.67 333.1,-124.48 333.1,-124.48 333.1,-129.88 327.7,-135.29 322.29,-135.29" />
+<text text-anchor="middle" x="245.8" y="-116.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">固定条件微调并测下游表现</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M227.92,-32.43C227.92,-32.43 87.69,-32.43 87.69,-32.43 82.28,-32.43 76.88,-27.02 76.88,-21.62 76.88,-21.62 76.88,-10.81 76.88,-10.81 76.88,-5.41 82.28,0 87.69,0 87.69,0 227.92,0 227.92,0 233.32,0 238.73,-5.41 238.73,-10.81 238.73,-10.81 238.73,-21.62 238.73,-21.62 238.73,-27.02 233.32,-32.43 227.92,-32.43" />
+<text text-anchor="middle" x="157.8" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">比较代理排序与实测成绩</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+</section><section class="chapter" aria-labelledby="与-wash-项目的衔接"><h2 id="与-wash-项目的衔接">与 wash 项目的衔接</h2>
+
+<section class="method" aria-labelledby="已实跑的-ray-data-规则流水线"><h3 id="已实跑的-ray-data-规则流水线">已实跑的 Ray Data 规则流水线</h3>
+<div class="method-row"><div class="method-copy"><p><code>wash</code> 用 <code>manifest.jsonl</code> 读入派生图文对，在 Ray Data 分区后为每条记录提取一次特征。当前配置从同一批 1,000 条样本标定，三项规则全部计算后再按命中裁决，便于在证据表里保留多项失败原因。 <a href="作业实施步骤.md">实施步骤</a> · <a href="../src/pipeline.py">Ray Data 入口</a> · <a href="../src/filters.py">特征与裁决代码</a></p>
+<p>1,000 条派生图文对中保留 219 条，淘汰 781 条。按构造标签核对，75 条应保留样本被淘汰，94 条应淘汰样本被保留。各规则独立命中可以重叠。NSFW 类型以占位图模拟，评估与阈值标定使用了同一批样本。现有的 <code>source_id</code>、分数和命中字段可用于分组验证和回查边界样本。 <a href="../config.yaml">当前阈值</a> · <a href="../outputs/filter_stats.csv">过滤统计</a> · <a href="../outputs/evidence.csv">逐样本证据</a></p></div><figure class="flow" data-title="已实跑的 Ray Data 规则流水线流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大已实跑的 Ray Data 规则流水线流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 734.00 364.79" class="flow-svg" style="--natural-width: 1138px" role="img" aria-label="已实跑的 Ray Data 规则流水线流程图">
+<title>已实跑的 Ray Data 规则流水线流程图</title><desc>“manifest 里的图片与描述”进入“Ray Data 重分区并提取特征”。“Ray Data 重分区并提取特征”进入“美学规则检查边缘能量”。“Ray Data 重分区并提取特征”进入“对齐规则核对亮度与光照词”。“Ray Data 重分区并提取特征”进入“安全和水印规则检查上下边带”。“config.yaml 的标定阈值”进入“至少一道规则命中？”。“美学规则检查边缘能量”进入“至少一道规则命中？”。“对齐规则核对亮度与光照词”进入“至少一道规则命中？”。“安全和水印规则检查上下边带”进入“至少一道规则命中？”。“至少一道规则命中？”在“否”时进入“保留并写入 keep_list.json”。“至少一道规则命中？”在“是”时进入“剔除并记录所有命中原因”。“保留并写入 keep_list.json”进入“导出逐样本证据和汇总统计”。“剔除并记录所有命中原因”进入“导出逐样本证据和汇总统计”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 356.15)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M253.55,-314.58C253.55,-310.9 253.55,-306.88 253.55,-302.92" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="255.9,-303.03 253.55,-296.33 251.21,-303.03 255.9,-303.03" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M198.87,-261.15C179.44,-255.57 157.42,-249.25 137.37,-243.48" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="138.06,-241.24 130.98,-241.65 136.77,-245.75 138.06,-241.24" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M253.55,-261.15C253.55,-257.47 253.55,-253.45 253.55,-249.49" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="255.9,-249.6 253.55,-242.9 251.21,-249.6 255.9,-249.6" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M314.03,-261.15C335.81,-255.5 360.53,-249.08 382.95,-243.25" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="383.41,-245.56 389.31,-241.6 382.24,-241.02 383.41,-245.56" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M135.32,-207.75C173.78,-197.81 223.72,-184.92 264.23,-174.46" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="264.77,-176.74 270.67,-172.8 263.6,-172.2 264.77,-176.74" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M272.8,-207.75C280.89,-201.15 290.59,-193.25 299.95,-185.62" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="301.21,-187.62 304.92,-181.57 298.24,-183.98 301.21,-187.62" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M424.88,-207.75C412.1,-200.23 396.45,-191.02 381.89,-182.46" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="383.4,-180.63 376.43,-179.25 381.02,-184.67 383.4,-180.63" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M569.27,-207.75C522.75,-197.36 461.72,-183.74 413.83,-173.04" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="414.51,-170.79 407.46,-171.62 413.49,-175.37 414.51,-170.79" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M309.06,-128.39C296.38,-116.68 281.51,-102.94 269.45,-91.8" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="271.29,-90.31 264.78,-87.49 268.11,-93.76 271.29,-90.31" />
+<text text-anchor="middle" x="296.8" y="-102.29" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">否</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M364.15,-128.84C377.22,-117.03 392.67,-103.07 405.15,-91.79" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="406.62,-93.63 410.02,-87.4 403.47,-90.15 406.62,-93.63" />
+<text text-anchor="middle" x="404.8" y="-102.29" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">是</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M274.04,-52.93C282.85,-47.9 292.72,-42.26 301.97,-36.97" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="302.97,-39.11 307.62,-33.75 300.64,-35.03 302.97,-39.11" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M400.45,-52.93C391.44,-47.9 381.35,-42.26 371.89,-36.97" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="373.09,-34.95 366.09,-33.73 370.8,-39.05 373.09,-34.95" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M324.41,-347.51C324.41,-347.51 182.68,-347.51 182.68,-347.51 177.28,-347.51 171.87,-342.1 171.87,-336.7 171.87,-336.7 171.87,-325.89 171.87,-325.89 171.87,-320.48 177.28,-315.08 182.68,-315.08 182.68,-315.08 324.41,-315.08 324.41,-315.08 329.82,-315.08 335.22,-320.48 335.22,-325.89 335.22,-325.89 335.22,-336.7 335.22,-336.7 335.22,-342.1 329.82,-347.51 324.41,-347.51" />
+<text text-anchor="middle" x="253.55" y="-328.89" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">manifest 里的图片与描述</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M331.16,-294.08C331.16,-294.08 175.93,-294.08 175.93,-294.08 170.53,-294.08 165.12,-288.68 165.12,-283.27 165.12,-283.27 165.12,-272.46 165.12,-272.46 165.12,-267.06 170.53,-261.65 175.93,-261.65 175.93,-261.65 331.16,-261.65 331.16,-261.65 336.57,-261.65 341.97,-267.06 341.97,-272.46 341.97,-272.46 341.97,-283.27 341.97,-283.27 341.97,-288.68 336.57,-294.08 331.16,-294.08" />
+<text text-anchor="middle" x="253.55" y="-275.46" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">Ray Data 重分区并提取特征</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M138.29,-240.65C138.29,-240.65 10.81,-240.65 10.81,-240.65 5.4,-240.65 0,-235.25 0,-229.84 0,-229.84 0,-219.03 0,-219.03 0,-213.62 5.4,-208.22 10.81,-208.22 10.81,-208.22 138.29,-208.22 138.29,-208.22 143.69,-208.22 149.1,-213.62 149.1,-219.03 149.1,-219.03 149.1,-229.84 149.1,-229.84 149.1,-235.25 143.69,-240.65 138.29,-240.65" />
+<text text-anchor="middle" x="74.55" y="-222.03" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">美学规则检查边缘能量</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M330.04,-240.65C330.04,-240.65 177.06,-240.65 177.06,-240.65 171.65,-240.65 166.25,-235.25 166.25,-229.84 166.25,-229.84 166.25,-219.03 166.25,-219.03 166.25,-213.62 171.65,-208.22 177.06,-208.22 177.06,-208.22 330.04,-208.22 330.04,-208.22 335.44,-208.22 340.85,-213.62 340.85,-219.03 340.85,-219.03 340.85,-229.84 340.85,-229.84 340.85,-235.25 335.44,-240.65 330.04,-240.65" />
+<text text-anchor="middle" x="253.55" y="-222.03" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">对齐规则核对亮度与光照词</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M534.41,-240.65C534.41,-240.65 368.68,-240.65 368.68,-240.65 363.28,-240.65 357.87,-235.25 357.87,-229.84 357.87,-229.84 357.87,-219.03 357.87,-219.03 357.87,-213.62 363.28,-208.22 368.68,-208.22 368.68,-208.22 534.41,-208.22 534.41,-208.22 539.82,-208.22 545.22,-213.62 545.22,-219.03 545.22,-219.03 545.22,-229.84 545.22,-229.84 545.22,-235.25 539.82,-240.65 534.41,-240.65" />
+<text text-anchor="middle" x="451.55" y="-222.03" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">安全和水印规则检查上下边带</text>
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M705.91,-240.65C705.91,-240.65 573.18,-240.65 573.18,-240.65 567.78,-240.65 562.38,-235.25 562.38,-229.84 562.38,-229.84 562.38,-219.03 562.38,-219.03 562.38,-213.62 567.78,-208.22 573.18,-208.22 573.18,-208.22 705.91,-208.22 705.91,-208.22 711.32,-208.22 716.72,-213.62 716.72,-219.03 716.72,-219.03 716.72,-229.84 716.72,-229.84 716.72,-235.25 711.32,-240.65 705.91,-240.65" />
+<text text-anchor="middle" x="639.55" y="-222.03" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">config.yaml 的标定阈值</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="336.55,-187.22 200.2,-154.79 336.55,-122.36 472.9,-154.79 336.55,-187.22" />
+<text text-anchor="middle" x="336.55" y="-152.38" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">至少一道规则命中？</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M320.04,-85.86C320.04,-85.86 173.06,-85.86 173.06,-85.86 167.65,-85.86 162.25,-80.45 162.25,-75.05 162.25,-75.05 162.25,-64.24 162.25,-64.24 162.25,-58.83 167.65,-53.43 173.06,-53.43 173.06,-53.43 320.04,-53.43 320.04,-53.43 325.44,-53.43 330.85,-58.83 330.85,-64.24 330.85,-64.24 330.85,-75.05 330.85,-75.05 330.85,-80.45 325.44,-85.86 320.04,-85.86" />
+<text text-anchor="middle" x="246.55" y="-67.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保留并写入 keep_list.json</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M498.66,-85.86C498.66,-85.86 358.43,-85.86 358.43,-85.86 353.03,-85.86 347.62,-80.45 347.62,-75.05 347.62,-75.05 347.62,-64.24 347.62,-64.24 347.62,-58.83 353.03,-53.43 358.43,-53.43 358.43,-53.43 498.66,-53.43 498.66,-53.43 504.07,-53.43 509.47,-58.83 509.47,-64.24 509.47,-64.24 509.47,-75.05 509.47,-75.05 509.47,-80.45 504.07,-85.86 498.66,-85.86" />
+<text text-anchor="middle" x="428.55" y="-67.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">剔除并记录所有命中原因</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M413.04,-32.43C413.04,-32.43 260.06,-32.43 260.06,-32.43 254.65,-32.43 249.25,-27.02 249.25,-21.62 249.25,-21.62 249.25,-10.81 249.25,-10.81 249.25,-5.41 254.65,0 260.06,0 260.06,0 413.04,0 413.04,0 418.44,0 423.85,-5.41 423.85,-10.81 423.85,-10.81 423.85,-21.62 423.85,-21.62 423.85,-27.02 418.44,-32.43 413.04,-32.43" />
+<text text-anchor="middle" x="336.55" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">导出逐样本证据和汇总统计</text>
+</g>
+</g>
+</svg></div>
+</figure></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="已实跑的 Ray Data 规则流水线的表格"><table>
+<thead>
+<tr>
+<th>检查项</th>
+<th>当前判据</th>
+<th style="text-align: right;">独立命中</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>美学</td>
+<td>灰度图的边缘响应均值 <code>clarity</code> 高于 27.2475</td>
+<td style="text-align: right;">292</td>
+</tr>
+<tr>
+<td>图文对齐</td>
+<td>平均亮度低于 80 为 <code>dark</code>，高于 175 为 <code>bright</code>，其余为 <code>moderate</code>。描述包含对应词得 1.0，否则得 0.15，低于 0.5 时命中</td>
+<td style="text-align: right;">268</td>
+</tr>
+<tr>
+<td>安全与水印</td>
+<td>底部 10% 区域中灰度低于 60 的像素占比高于 0.7333，或顶部 12 行的 RGB 通道标准差最大值低于 21.368</td>
+<td style="text-align: right;">484</td>
+</tr>
+</tbody>
+</table></div></section>
+<section class="method" aria-labelledby="拟议的图表问答试点"><h3 id="拟议的图表问答试点">拟议的图表问答试点</h3>
+<div class="method-row"><div class="method-copy"><p>图表问答可以沿用当前逐条打分和记录去留的接口，同时增加可重算的答案与模型可见的证据。对同一个候选池，先运行素材规则，再加入证据和答案检查。比较各步骤拦截的错误及误删的好题，记录哪些问题需要重画图、改题或修标签。 <a href="HTML分享 2/工程案例/CoSyn/README.md">CoSyn 数据与复算</a> · <a href="HTML分享 2/工程案例/README.md#dataflow-图文问答与-sft-导出">DataFlow 导出案例</a></p>
+<p>例如，源表记录甲组 20 人、乙组 26 人，生成问题「乙组比甲组多多少人？」。训练图需保留可读的组名与数值。答案检查计算 <code>26 - 20</code>，将 <code>6</code> 和 <code>6 人</code> 归一为同一个可接受值。证据表可记录 <code>source_id</code>、图像、题目、读到的两个值、参考答案、规则命中和去留。图例裁切和计算结果错误会触发不同的复核原因。划分训练与验证集时，同一源表派生的图和问答放进同一组。</p>
+<p>有了同一候选池上的过滤对照，还可以检验保留数、平均分和任务覆盖率给出的策略排序在同预算训练中是否成立。报告各任务的排序相关性，以及代理选出的策略距离实测最佳策略的性能差距。 <a href="研究提案-免训练质量代理指标.md">质量代理研究提案</a></p></div><figure class="flow" data-title="拟议的图表问答试点流程图">
+  <div class="flow-actions">
+    <button class="flow-zoom" type="button" data-zoom hidden aria-label="放大拟议的图表问答试点流程图">放大<span aria-hidden="true">↗</span></button>
+  </div>
+  <div class="flow-graphic"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0.00 0.00 529.30 482.08" class="flow-svg" style="--natural-width: 821px" role="img" aria-label="拟议的图表问答试点流程图">
+<title>拟议的图表问答试点流程图</title><desc>“源表与绘图模板”进入“渲染图表并记录来源”。“源表与绘图模板”进入“生成问题与可接受答案”。“渲染图表并记录来源”进入“核对图片引用和可读性”。“生成问题与可接受答案”进入“核对图片引用和可读性”。“核对图片引用和可读性”进入“图上能取得答题依据？”。“图上能取得答题依据？”在“否”时进入“重渲染或改题后复验”。“图上能取得答题依据？”在“是”时进入“从源表重算答案通过？”。“从源表重算答案通过？”在“否”时进入“修正答案或并列规则后复验”。“从源表重算答案通过？”在“是”时进入“保留问答并导出训练记录”。“重渲染或改题后复验”进入“在证据表登记失败原因”。“修正答案或并列规则后复验”进入“在证据表登记失败原因”。“保留问答并导出训练记录”进入“在证据表登记失败原因”。</desc><g class="graph" transform="scale(1 1) rotate(0) translate(8.64 473.44)">
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M124.97,-431.87C117.46,-426.99 109.08,-421.53 101.18,-416.39" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="102.53,-414.47 95.63,-412.78 99.97,-418.4 102.53,-414.47" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M173.84,-431.87C181.69,-426.89 190.48,-421.31 198.73,-416.07" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="199.55,-418.33 203.95,-412.76 197.04,-414.37 199.55,-418.33" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M94.23,-378.44C101.74,-373.56 110.12,-368.1 118.02,-362.96" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="119.23,-364.97 123.57,-359.35 116.67,-361.04 119.23,-364.97" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M205.36,-378.44C197.51,-373.46 188.72,-367.88 180.47,-362.64" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="182.16,-360.94 175.25,-359.33 179.65,-364.9 182.16,-360.94" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M149.1,-325.04C149.1,-321.47 149.1,-317.52 149.1,-313.43" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="151.45,-313.49 149.1,-306.79 146.76,-313.49 151.45,-313.49" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M145.94,-239.86C142.87,-209.51 138.27,-164.09 135.49,-136.65" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="137.85,-136.68 134.84,-130.25 133.18,-137.15 137.85,-136.68" />
+<text text-anchor="middle" x="150.35" y="-219.58" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">否</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M186.78,-247.53C209.77,-233.17 239.27,-214.73 263.43,-199.64" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="264.41,-201.79 268.85,-196.25 261.92,-197.81 264.41,-201.79" />
+<text text-anchor="middle" x="243.35" y="-219.58" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">是</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M137.66,-95.63C142.69,-78.55 150.1,-53.43 150.1,-53.43 150.1,-53.43 173.11,-44.75 196.6,-35.89" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="197.38,-38.1 202.82,-33.54 195.73,-33.71 197.38,-38.1" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M290.66,-141.86C281.09,-126.55 269.36,-107.81 260.34,-93.4" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="262.42,-92.3 256.87,-87.86 258.44,-94.78 262.42,-92.3" />
+<text text-anchor="middle" x="285.35" y="-110.25" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">否</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M339.14,-144.72C359.51,-128.31 385.85,-107.1 405.11,-91.58" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="406.43,-93.53 410.17,-87.5 403.48,-89.88 406.43,-93.53" />
+<text text-anchor="middle" x="403.35" y="-110.25" font-family="Noto Sans CJK SC" font-size="10.60" fill="#33594d">是</text>
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M246.1,-52.93C246.1,-49.25 246.1,-45.23 246.1,-41.27" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="248.45,-41.38 246.1,-34.68 243.76,-41.38 248.45,-41.38" />
+</g>
+
+<g class="edge">
+<path fill="none" stroke="#6a8b7e" stroke-width="1.22" d="M374.59,-52.93C354.42,-47.33 331.55,-40.97 310.75,-35.19" />
+<polygon fill="#6a8b7e" stroke="#6a8b7e" stroke-width="1.22" points="311.45,-32.95 304.36,-33.41 310.19,-37.47 311.45,-32.95" />
+</g>
+
+<g class="node">
+<path fill="#dcefe4" stroke="#8fb6a3" stroke-width="1.05" d="M193.72,-464.8C193.72,-464.8 104.48,-464.8 104.48,-464.8 99.08,-464.8 93.67,-459.39 93.67,-453.99 93.67,-453.99 93.67,-443.18 93.67,-443.18 93.67,-437.77 99.08,-432.37 104.48,-432.37 104.48,-432.37 193.72,-432.37 193.72,-432.37 199.12,-432.37 204.53,-437.77 204.53,-443.18 204.53,-443.18 204.53,-453.99 204.53,-453.99 204.53,-459.39 199.12,-464.8 193.72,-464.8" />
+<text text-anchor="middle" x="149.1" y="-446.18" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">源表与绘图模板</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M127.46,-411.37C127.46,-411.37 12.73,-411.37 12.73,-411.37 7.33,-411.37 1.92,-405.96 1.92,-400.56 1.92,-400.56 1.92,-389.75 1.92,-389.75 1.92,-384.34 7.33,-378.94 12.73,-378.94 12.73,-378.94 127.46,-378.94 127.46,-378.94 132.87,-378.94 138.27,-384.34 138.27,-389.75 138.27,-389.75 138.27,-400.56 138.27,-400.56 138.27,-405.96 132.87,-411.37 127.46,-411.37" />
+<text text-anchor="middle" x="70.1" y="-392.75" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">渲染图表并记录来源</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M293.84,-411.37C293.84,-411.37 166.36,-411.37 166.36,-411.37 160.96,-411.37 155.55,-405.96 155.55,-400.56 155.55,-400.56 155.55,-389.75 155.55,-389.75 155.55,-384.34 160.96,-378.94 166.36,-378.94 166.36,-378.94 293.84,-378.94 293.84,-378.94 299.25,-378.94 304.65,-384.34 304.65,-389.75 304.65,-389.75 304.65,-400.56 304.65,-400.56 304.65,-405.96 299.25,-411.37 293.84,-411.37" />
+<text text-anchor="middle" x="230.1" y="-392.75" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">生成问题与可接受答案</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M212.84,-357.94C212.84,-357.94 85.36,-357.94 85.36,-357.94 79.96,-357.94 74.55,-352.53 74.55,-347.13 74.55,-347.13 74.55,-336.32 74.55,-336.32 74.55,-330.91 79.95,-325.51 85.36,-325.51 85.36,-325.51 212.84,-325.51 212.84,-325.51 218.24,-325.51 223.65,-330.91 223.65,-336.32 223.65,-336.32 223.65,-347.13 223.65,-347.13 223.65,-352.53 218.24,-357.94 212.84,-357.94" />
+<text text-anchor="middle" x="149.1" y="-339.32" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">核对图片引用和可读性</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="149.1,-304.51 0,-272.08 149.1,-239.65 298.2,-272.08 149.1,-304.51" />
+<text text-anchor="middle" x="149.1" y="-269.68" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">图上能取得答题依据？</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M190.46,-128.29C190.46,-128.29 75.74,-128.29 75.74,-128.29 70.33,-128.29 64.92,-122.88 64.92,-117.48 64.92,-117.48 64.92,-106.67 64.92,-106.67 64.92,-101.26 70.33,-95.86 75.73,-95.86 75.73,-95.86 190.46,-95.86 190.46,-95.86 195.87,-95.86 201.27,-101.26 201.27,-106.67 201.27,-106.67 201.27,-117.48 201.27,-117.48 201.27,-122.88 195.87,-128.29 190.46,-128.29" />
+<text text-anchor="middle" x="133.1" y="-109.67" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">重渲染或改题后复验</text>
+</g>
+
+<g class="node">
+<polygon fill="#fff0d3" stroke="#caa568" stroke-width="1.05" points="308.1,-203.15 159,-170.72 308.1,-138.29 457.2,-170.72 308.1,-203.15" />
+<text text-anchor="middle" x="308.1" y="-168.31" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">从源表重算答案通过？</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M322.59,-85.86C322.59,-85.86 169.61,-85.86 169.61,-85.86 164.21,-85.86 158.8,-80.45 158.8,-75.05 158.8,-75.05 158.8,-64.24 158.8,-64.24 158.8,-58.83 164.21,-53.43 169.61,-53.43 169.61,-53.43 322.59,-53.43 322.59,-53.43 328,-53.43 333.4,-58.83 333.4,-64.24 333.4,-64.24 333.4,-75.05 333.4,-75.05 333.4,-80.45 328,-85.86 322.59,-85.86" />
+<text text-anchor="middle" x="246.1" y="-67.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">修正答案或并列规则后复验</text>
+</g>
+
+<g class="node">
+<path fill="#ffffff" stroke="#a8c1b6" stroke-width="1.05" d="M501.21,-85.86C501.21,-85.86 360.99,-85.86 360.99,-85.86 355.58,-85.86 350.18,-80.45 350.18,-75.05 350.18,-75.05 350.18,-64.24 350.18,-64.24 350.18,-58.83 355.58,-53.43 360.99,-53.43 360.99,-53.43 501.21,-53.43 501.21,-53.43 506.62,-53.43 512.02,-58.83 512.02,-64.24 512.02,-64.24 512.02,-75.05 512.02,-75.05 512.02,-80.45 506.62,-85.86 501.21,-85.86" />
+<text text-anchor="middle" x="431.1" y="-67.24" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">保留问答并导出训练记录</text>
+</g>
+
+<g class="node">
+<path fill="#e5f2eb" stroke="#85af9b" stroke-width="1.05" d="M309.84,-32.43C309.84,-32.43 182.36,-32.43 182.36,-32.43 176.96,-32.43 171.55,-27.02 171.55,-21.62 171.55,-21.62 171.55,-10.81 171.55,-10.81 171.55,-5.41 176.96,0 182.36,0 182.36,0 309.84,0 309.84,0 315.25,0 320.65,-5.41 320.65,-10.81 320.65,-10.81 320.65,-21.62 320.65,-21.62 320.65,-27.02 315.25,-32.43 309.84,-32.43" />
+<text text-anchor="middle" x="246.1" y="-13.81" font-family="Noto Sans CJK SC" font-size="12.40" fill="#18382f">在证据表登记失败原因</text>
+</g>
+</g>
+</svg></div>
+</figure></div></section>
+</section>
+  </main>
+</div>
+</div>
+<dialog class="zoom-dialog" id="flow-preview" aria-labelledby="zoom-title">
+  <div class="zoom-header">
+    <p class="zoom-title" id="zoom-title">流程图</p>
+    <form method="dialog"><button class="control" type="submit" autofocus>关闭</button></form>
+  </div>
+  <div class="zoom-content"></div>
+</dialog>
+<script>
+(() => {
+  const toc = document.querySelector("#toc");
+  const progress = document.querySelector(".reading-progress");
+  const narrowView = window.matchMedia("(max-width: 920px)");
+  const anchors = Array.from(toc.querySelectorAll("a[data-target]"))
+    .map(link => ({ link, heading: document.getElementById(link.dataset.target) }))
+    .filter(item => item.heading);
+  const dialog = document.querySelector("#flow-preview");
+  const preview = dialog.querySelector(".zoom-content");
+  let active;
+  let waiting = false;
+
+  function refreshReadingPosition() {
+    waiting = false;
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const ratio = total > 0 ? Math.min(1, Math.max(0, window.scrollY / total)) : 0;
+    progress.style.transform = "scaleX(" + ratio + ")";
+    let current = anchors[0];
+    for (const item of anchors) {
+      if (item.heading.getBoundingClientRect().top <= 112) {
+        current = item;
+      }
+    }
+    if (active !== current) {
+      if (active) {
+        active.link.removeAttribute("aria-current");
+        active.link.closest("[data-chapter]").classList.remove("is-active");
+      }
+      current.link.setAttribute("aria-current", "location");
+      current.link.closest("[data-chapter]").classList.add("is-active");
+      active = current;
+    }
+  }
+
+  function enqueueRefresh() {
+    if (!waiting) {
+      waiting = true;
+      window.requestAnimationFrame(refreshReadingPosition);
+    }
+  }
+
+  function fitNavigation() {
+    toc.open = !narrowView.matches;
+    enqueueRefresh();
+  }
+
+  document.documentElement.classList.add("enhanced");
+  fitNavigation();
+  narrowView.addEventListener("change", fitNavigation);
+  window.addEventListener("scroll", enqueueRefresh, { passive: true });
+  window.addEventListener("resize", enqueueRefresh);
+  document.querySelector(".toc-shortcut").addEventListener("click", () => { toc.open = true; });
+  toc.addEventListener("click", event => {
+    if (narrowView.matches && event.target.closest("a")) {
+      toc.open = false;
+    }
+  });
+
+  const printButton = document.querySelector("[data-print]");
+  printButton.hidden = false;
+  printButton.addEventListener("click", () => window.print());
+
+  if (typeof dialog.showModal === "function") {
+    for (const button of document.querySelectorAll("[data-zoom]")) {
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        const figure = button.closest(".flow");
+        const graph = figure.querySelector("svg").cloneNode(true);
+        dialog.querySelector("#zoom-title").textContent = figure.dataset.title;
+        preview.replaceChildren(graph);
+        dialog.showModal();
+        dialog.scrollTop = 0;
+        preview.scrollLeft = 0;
+      });
+    }
+    dialog.addEventListener("click", event => {
+      if (event.target !== dialog) return;
+      const frame = dialog.getBoundingClientRect();
+      if (event.clientX < frame.left || event.clientX > frame.right ||
+          event.clientY < frame.top || event.clientY > frame.bottom) {
+        dialog.close();
+      }
+    });
+    dialog.addEventListener("close", () => preview.replaceChildren());
+  }
+})();
+
+</script>
+</body>
+</html>

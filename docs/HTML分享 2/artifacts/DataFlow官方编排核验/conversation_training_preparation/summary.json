@@ -1,0 +1,20 @@
+{
+  "alpaca": {
+    "input": 2,
+    "accepted": 1,
+    "rejected": 1,
+    "matches_expected": true
+  },
+  "sharegpt": {
+    "input": 2,
+    "accepted": 1,
+    "rejected": 1,
+    "matches_expected": true
+  },
+  "messages": {
+    "input": 2,
+    "accepted": 1,
+    "rejected": 1,
+    "matches_expected": true
+  }
+}

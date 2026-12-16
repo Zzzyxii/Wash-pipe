@@ -1,0 +1,2221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多模态后训练数据准备 · 调研全景与实测看板</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --muted: #64748b;
+    --brand: #0f5c5c;
+    --brand-soft: #e6f4f1;
+    --good: #15803d;
+    --good-bg: #dcfce7;
+    --bad: #b91c1c;
+    --bad-bg: #fee2e2;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --info: #3730a3;
+    --info-bg: #e0e7ff;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif; line-height: 1.6; }
+  a { color: var(--brand); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code { font-family: Consolas, "JetBrains Mono", monospace; font-size: 0.88em; background: #f1f5f9; padding: 0.12em 0.36em; border-radius: 4px; color: #0f172a; }
+
+  /* Header & Tabs */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1320px; margin: 0 auto; padding: 14px 24px 0;
+  }
+  .brand-row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .brand-title { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+  .brand-title h1 { margin: 0; font: inherit; }
+  .brand-pill { font-size: 12px; font-weight: 600; background: var(--brand-soft); color: var(--brand); padding: 2px 10px; border-radius: 999px; }
+  .brand-meta { font-size: 12.5px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+
+  .tabs { display: flex; gap: 4px; overflow-x: auto; }
+  .tab-btn {
+    border: none; background: transparent; cursor: pointer;
+    padding: 10px 16px 12px; font-size: 14px; font-weight: 600; color: var(--muted);
+    border-bottom: 2.5px solid transparent; white-space: nowrap; transition: all .15s;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .tab-btn:hover { color: var(--ink); }
+  .tab-btn.active { color: var(--brand); border-bottom-color: var(--brand); }
+  .tab-key { font-size: 11px; font-weight: 600; color: var(--muted); background: #f1f5f9; padding: 1px 6px; border-radius: 4px; }
+  .tab-btn.active .tab-key { background: var(--brand-soft); color: var(--brand); }
+
+  /* Layout */
+  .wrap { max-width: 1320px; margin: 0 auto; padding: 22px 24px 64px; }
+  .panel { display: none; animation: fadeIn .18s ease; }
+  .panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* KPI Strip */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px 18px; box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .kpi-val { font-size: 28px; font-weight: 800; color: var(--ink); margin: 4px 0 2px; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 12px; color: var(--ink-2); }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 20px 22px; box-shadow: var(--shadow); margin-bottom: 18px;
+  }
+  .card-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .card h2 { margin: 0; font-size: 17px; font-weight: 700; color: var(--ink); }
+  .card h3 { margin: 16px 0 8px; font-size: 15px; font-weight: 700; color: var(--ink); }
+  .card-sub { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  /* Badges */
+  .badge { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .b-good { background: var(--good-bg); color: var(--good); }
+  .b-bad { background: var(--bad-bg); color: var(--bad); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-info { background: var(--info-bg); color: var(--info); }
+  .b-brand { background: var(--brand-soft); color: var(--brand); }
+  .b-neutral { background: #f1f5f9; color: #475569; }
+
+  /* Tables */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); }
+  th { text-align: left; background: #f8fafc; color: var(--ink-2); font-weight: 700; padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; vertical-align: top; color: var(--ink-2); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fbfdff; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; font-family: Consolas, monospace; }
+
+  .df-official-table table { min-inline-size: 28rem; }
+  .df-official-table tbody th { width: 11rem; white-space: normal; vertical-align: top; }
+
+  /* Filter Pills / Sub-tabs */
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pill {
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink-2);
+    padding: 5px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: all .15s;
+  }
+  .pill:hover { border-color: var(--brand); color: var(--brand); }
+  .pill.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+  /* Callouts */
+  .callout { padding: 12px 15px; border-radius: 10px; font-size: 13.5px; margin: 12px 0; border-left: 4px solid; }
+  .c-good { background: #f0fdf4; border-color: var(--good); color: #14532d; }
+  .c-bad { background: #fef2f2; border-color: var(--bad); color: #7f1d1d; }
+  .c-warn { background: #fffbeb; border-color: var(--warn); color: #78350f; }
+  .c-brand { background: var(--brand-soft); border-color: var(--brand); color: #0f3f3f; }
+
+  /* Bars */
+  .bar-row { display: grid; grid-template-columns: 210px 1fr 72px 72px; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px dashed #eef2f6; font-size: 12.5px; }
+  .bar-row:last-child { border-bottom: none; }
+  .bar-track { background: #eef2f6; height: 14px; border-radius: 999px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 999px; transition: width .3s ease; }
+  .fill-good { background: linear-gradient(90deg, #16a34a, #22c55e); }
+  .fill-bad { background: linear-gradient(90deg, #dc2626, #ef4444); }
+  .fill-warn { background: linear-gradient(90deg, #d97706, #f59e0b); }
+  .fill-brand { background: linear-gradient(90deg, #0f5c5c, #14b8a6); }
+  .fill-info { background: linear-gradient(90deg, #4338ca, #6366f1); }
+
+  /* Image thumbs */
+  .thumb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 12px 0; }
+  .thumb-card {
+    border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface-soft);
+    display: flex; flex-direction: column;
+  }
+  .thumb-img-box {
+    height: 132px; background: #edf2f7; display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in;
+    border-bottom: 1px solid var(--border);
+  }
+  .thumb-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .thumb-body { padding: 10px 12px; font-size: 12.5px; flex: 1; }
+  .thumb-title { font-weight: 700; color: var(--ink); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+
+  .inline-img { width: 46px; height: 46px; object-fit: cover; border-radius: 6px; border: 1px solid var(--border); cursor: zoom-in; vertical-align: middle; flex-shrink: 0; }
+  .inline-img-sm { width: 32px; height: 32px; object-fit: cover; border-radius: 5px; border: 1px solid var(--border); cursor: zoom-in; vertical-align: middle; flex-shrink: 0; }
+  .sample-cell { display: flex; align-items: flex-start; gap: 8px; }
+  .sample-meta { font-size: 12px; color: var(--ink-2); line-height: 1.45; }
+  .sample-meta strong, .sample-meta code { font-size: 11.5px; }
+  .sample-quote { display: block; color: var(--ink); background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 3px 7px; margin-top: 3px; font-size: 12px; word-break: break-word; }
+  .bar-sample { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .bar-sample-txt { min-width: 0; line-height: 1.35; }
+  .bar-sample-txt .s-sub { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Code / Diff compare */
+  .code-box {
+    background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 12px 14px;
+    font-family: Consolas, monospace; font-size: 12.2px; overflow-x: auto; line-height: 1.55; white-space: pre-wrap;
+  }
+  .hl-err { background: rgba(239, 68, 68, 0.25); color: #fecaca; padding: 1px 4px; border-radius: 3px; }
+  .hl-ok { background: rgba(34, 197, 94, 0.22); color: #bbf7d0; padding: 1px 4px; border-radius: 3px; }
+
+  /* Lifecycle SVG */
+  .flow-wrap { background: linear-gradient(135deg, #f8fafc 0%, #eef7f5 100%); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; overflow-x: auto; }
+
+  /* Meeting Notes */
+  textarea.note-input {
+    width: 100%; min-height: 68px; border: 1px solid var(--border-strong); border-radius: 8px;
+    padding: 8px 10px; font-family: inherit; font-size: 13px; color: var(--ink); resize: vertical;
+  }
+  .btn {
+    border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600;
+    cursor: pointer; background: var(--brand); color: #fff; transition: opacity .15s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn-ghost { background: #f1f5f9; color: var(--ink-2); }
+
+  /* Lightbox */
+  .lightbox {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(15, 23, 42, 0.82); align-items: center; justify-content: center; padding: 24px;
+    cursor: zoom-out;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox-inner { max-width: 92vw; max-height: 90vh; text-align: center; }
+  .lightbox-inner img { max-width: 90vw; max-height: 80vh; border-radius: 10px; background: #fff; box-shadow: 0 20px 50px rgba(0,0,0,0.45); }
+  .lightbox-cap { color: #f8fafc; margin-top: 10px; font-size: 13.5px; }
+
+  /* Subpanel */
+  .subpanel { display: none; }
+  .subpanel.active { display: block; }
+  .mini-stat { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .stat-chip { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 12.5px; }
+  .stat-chip strong { font-size: 15px; margin-left: 4px; }
+
+  /* Integrated 2026 literature links & search */
+  .lit-links { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .lit-links a {
+    font-size: 11px; font-weight: 600; background: var(--surface-soft); color: var(--brand);
+    border: 1px solid var(--border); padding: 1px 7px; border-radius: 999px; white-space: nowrap;
+  }
+  .lit-links a:hover { background: var(--brand-soft); border-color: var(--brand); text-decoration: none; }
+  .lit-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .search-input {
+    border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px 11px;
+    font-size: 12.5px; color: var(--ink); background: var(--surface); min-width: 240px;
+  }
+  .search-input:focus { outline: 2px solid var(--brand-soft); border-color: var(--brand); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-row">
+      <div class="brand-title">
+        <h1>多模态后训练数据准备 · 调研全景与工程实测看板</h1>
+        <span class="brand-pill">第一阶段汇报 · 2026-11-23 更新</span>
+      </div>
+      <div class="brand-meta">
+        <span>快捷键 <code>1</code>–<code>5</code> 切换模块</span>
+        <span>点击任意样本图可放大查看</span>
+        <a href="../调研/多模态后训练数据链路调研.md">主调研报告</a>
+        <a href="../调研/公开链路检索.md">公开链路检索</a>
+        <a href="README.md">工程案例索引</a>
+        <a href="现场走读.html">现场走读</a>
+        <a href="../调研/阶段对齐.md">会前对齐表</a>
+      </div>
+    </div>
+    <nav aria-label="看板栏目">
+      <div class="tabs" role="tablist" aria-label="看板栏目">
+        <button class="tab-btn active" id="nav-overview" data-tab="overview" role="tab" aria-controls="tab-overview" aria-selected="true"><span class="tab-key" aria-hidden="true">1</span>调研全景与链路分类</button>
+        <button class="tab-btn" id="nav-offline" data-tab="offline" role="tab" aria-controls="tab-offline" aria-selected="false" tabindex="-1"><span class="tab-key" aria-hidden="true">2</span>端到端离线处理实测</button>
+        <button class="tab-btn" id="nav-dynamic" data-tab="dynamic" role="tab" aria-controls="tab-dynamic" aria-selected="false" tabindex="-1"><span class="tab-key" aria-hidden="true">3</span>训练期动态筛选与配比</button>
+        <button class="tab-btn" id="nav-bench" data-tab="bench" role="tab" aria-controls="tab-bench" aria-selected="false" tabindex="-1"><span class="tab-key" aria-hidden="true">4</span>基准验收与公开数据核查</button>
+        <button class="tab-btn" id="nav-matrix" data-tab="matrix" role="tab" aria-controls="tab-matrix" aria-selected="false" tabindex="-1"><span class="tab-key" aria-hidden="true">5</span>能力边界总账与会议决策</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ==================== TAB 1: OVERVIEW ==================== -->
+<section id="tab-overview" class="panel active" role="tabpanel" aria-labelledby="nav-overview" tabindex="0">
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">系统检索与核对链路</div>
+      <div class="kpi-val">50 条 <span style="font-size:15px;font-weight:600;color:var(--muted)">(46 + 4 底稿)</span></div>
+      <div class="kpi-sub">覆盖 5 大生命周期类别 · 全部核对一手原文/仓库</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">本地克隆上游源码仓库</div>
+      <div class="kpi-val">17 个 <span style="font-size:15px;font-weight:600;color:var(--muted)">(8 基础 + 9 择优)</span></div>
+      <div class="kpi-sub">17 个上游仓库已浅克隆至 <code>工程代码/</code>。</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">本地实跑工程</div>
+      <div class="kpi-val">17 个仓库</div>
+      <div class="kpi-sub">覆盖本地克隆的工程仓库。</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">已实证的高价值工程坑</div>
+      <div class="kpi-val">42+ 项</div>
+      <div class="kpi-sub">含上游源码 Bug、5D 哈希碰撞、缓存污染、空图/中文漏筛、评分假阳性等</div>
+    </div>
+  </div>
+
+  <!-- Lifecycle Diagram -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>多模态后训练数据准备全生命周期与代表项目分工</h2>
+        <div class="card-sub">先厘清各项目在流水线中的真实位置，避免把“训练期调度”或“表格评测基准”误当成离线多模态清洗器</div>
+      </div>
+    </div>
+    <div class="flow-wrap">
+      <svg viewBox="0 0 1180 155" width="100%" style="min-width:860px;height:auto;display:block;">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f5c5c"/>
+          </marker>
+        </defs>
+        <!-- Step 1 -->
+        <rect x="8" y="14" width="265" height="126" rx="12" fill="#ffffff" stroke="#0f5c5c" stroke-width="1.8"/>
+        <rect x="8" y="14" width="265" height="30" rx="12" fill="#0f5c5c"/>
+        <rect x="8" y="32" width="265" height="12" fill="#0f5c5c"/>
+        <text x="22" y="34" fill="#fff" font-size="13" font-weight="700">1. 原始素材清洗与审计</text>
+        <text x="22" y="64" fill="#0f172a" font-size="12.5" font-weight="700">Data-Juicer 2.0 · NeMo Curator</text>
+        <text x="22" y="84" fill="#334155" font-size="12">InternVL 2.5 · Evian · OmniClean</text>
+        <text x="22" y="106" fill="#64748b" font-size="11.5">规格/感知哈希 · CLIP/BLIP · 视觉单模态探测</text>
+        <text x="22" y="124" fill="#64748b" font-size="11.5">描述/推断/事实拆解审计 · OP 分布预警</text>
+        <line x1="273" y1="77" x2="303" y2="77" stroke="#0f5c5c" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Step 2 -->
+        <rect x="307" y="14" width="275" height="126" rx="12" fill="#ffffff" stroke="#0f5c5c" stroke-width="1.8"/>
+        <rect x="307" y="14" width="275" height="30" rx="12" fill="#0f5c5c"/>
+        <rect x="307" y="32" width="275" height="12" fill="#0f5c5c"/>
+        <text x="321" y="34" fill="#fff" font-size="13" font-weight="700">2. 可验证样本合成与解析</text>
+        <text x="321" y="64" fill="#0f172a" font-size="12.5" font-weight="700">DataFlow-MM · CoSyn · ChartNet</text>
+        <text x="321" y="84" fill="#334155" font-size="12">AgSynth · Qianfan-OCR · Molmo2 · DataDesigner</text>
+        <text x="321" y="106" fill="#64748b" font-size="11.5">绘图代码/CSV反推 · OTSL表框 · 时空指点坐标</text>
+        <text x="321" y="124" fill="#64748b" font-size="11.5">拒绝采样/MPO · 级联CoT · 逐块状态台账</text>
+        <line x1="582" y1="77" x2="612" y2="77" stroke="#0f5c5c" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Step 3 -->
+        <rect x="616" y="14" width="270" height="126" rx="12" fill="#ffffff" stroke="#3730a3" stroke-width="1.8"/>
+        <rect x="616" y="14" width="270" height="30" rx="12" fill="#3730a3"/>
+        <rect x="616" y="32" width="270" height="12" fill="#3730a3"/>
+        <text x="630" y="34" fill="#fff" font-size="13" font-weight="700">3. 选样、配比与训练期调度</text>
+        <text x="630" y="64" fill="#0f172a" font-size="12.5" font-weight="700">DataFlex · DCVLM · OnceSelect</text>
+        <text x="630" y="84" fill="#334155" font-size="12">MMFineReason · PRISM · M3OPD · MM1.5</text>
+        <text x="630" y="106" fill="#64748b" font-size="11.5">低冗余聚类选样(TSDS) · SFT/RL 分stage难度</text>
+        <text x="630" y="124" fill="#64748b" font-size="11.5">DeltaLoss / ODM / 视觉依赖加权 / Reshuffle</text>
+        <line x1="886" y1="77" x2="916" y2="77" stroke="#3730a3" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- Step 4 -->
+        <rect x="920" y="14" width="252" height="126" rx="12" fill="#ffffff" stroke="#b45309" stroke-width="1.8"/>
+        <rect x="920" y="14" width="252" height="30" rx="12" fill="#b45309"/>
+        <rect x="920" y="32" width="252" height="12" fill="#b45309"/>
+        <text x="934" y="34" fill="#fff" font-size="13" font-weight="700">4. 回归验收与下游锚定评测</text>
+        <text x="934" y="64" fill="#0f172a" font-size="12.5" font-weight="700">DataPrep-Bench · DCVLM Eval</text>
+        <text x="934" y="84" fill="#334155" font-size="12">Prep-Bench · OmniClean · 人工四象限抽检</text>
+        <text x="934" y="106" fill="#64748b" font-size="11.5">Stability-Monotonicity · 单模态捷径清理</text>
+        <text x="934" y="124" fill="#64748b" font-size="11.5">联合 Dolly-15k 防坍塌 · 底表程序重算</text>
+      </svg>
+    </div>
+    <div class="callout c-brand" style="margin-top:14px;margin-bottom:0;">
+      <strong>OpenDCAI 全家桶 + 同名辨析：</strong>
+      <code>DataFlow / DataFlow-MM</code>（造数据/洗数据） → <code>DataFlex</code>（训练期动态选样/配比/加权） → <code>DataPrep-Bench</code>（用下游微调成绩验收数据构造/选样/质量评估，纯文本 6 领域）。而清华数据库组的 <code>Prep-Bench</code> 是“自然语言驱动 CSV 表格清洗”评测基准，<strong>不是</strong>多模态模型训练链路，但其契约验收思路可复用；同理，<code>PRISM</code>（EMNLP'26 视觉去冗余选样）与同名规则合成论文属不同工作。
+    </div>
+  </div>
+
+  <!-- Filterable Landscape Table -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>公开数据处理与合成链路全景（共 50 条 · 按全生命周期五大类筛选）</h2>
+        <div class="card-sub">将所有已检索的框架、大厂技术报告、合成/解析链路、审计选样方案与评测基准统一按类别与时间纳入，每条附关键量化证据与一手链接</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input type="search" id="landscape-search" class="search-input" placeholder="搜索项目/机构/关键词（如 ChartNet、OCR、RL）...">
+        <div class="pills" id="sort-pills" style="margin:0;">
+          <button class="pill active" data-sort="cat">按分类排列</button>
+          <button class="pill" data-sort="date-desc">按时间（新 → 旧）</button>
+          <button class="pill" data-sort="date-asc">按时间（旧 → 新）</button>
+        </div>
+      </div>
+    </div>
+    <div class="pills" id="cat-pills">
+      <button class="pill active" data-cat="all">全部 (50)</button>
+      <button class="pill" data-cat="framework">端到端与生成框架 (4)</button>
+      <button class="pill" data-cat="report">大厂技术报告 (8)</button>
+      <button class="pill" data-cat="synthesis">合成·解析与模态证据 (22)</button>
+      <button class="pill" data-cat="dynamic">审计/选样与动态配比 (14)</button>
+      <button class="pill" data-cat="eval">评测基准与对照 (2)</button>
+      <button class="pill" data-cat="tested">仅看本地已实测工程</button>
+    </div>
+    <div class="tbl-wrap">
+      <table id="landscape-table">
+        <thead>
+          <tr>
+            <th style="width:165px">链路 / 项目</th>
+            <th style="width:138px">发布时间</th>
+            <th style="width:118px">来源机构</th>
+            <th style="width:108px">类别</th>
+            <th style="width:120px">支持模态</th>
+            <th>核心策略与可复用方法</th>
+            <th style="width:110px">本地状态</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 6 Reusable Practices -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>最值得复用的 6 项工程设计（跨报告 + 实测交叉印证）</h2>
+        <div class="card-sub">进入下一阶段正式业务数据前，建议直接固化进我方流水线架构</div>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="callout c-good" style="margin:0">
+        <strong>1. 按来源分级与分维审计 + 人工兜底</strong>（InternVL 2.5 / Evian / OmniClean）<br>
+        高可信精标集免除粗暴重复过滤；回答拆成描述/推断/事实三类检查（<code>Evian</code>），音视频用单模态探测清捷径（<code>OmniClean</code>），规则标旗异常后由人工抽查再决定删留。
+      </div>
+      <div class="callout c-brand" style="margin:0">
+        <strong>2. 算子前后分布探针预警</strong>（Data-Juicer 2.0 / SkillRater）<br>
+        不能只看总留存率！在 BLIP/CLIP 过滤前后自动监控文本长度、分值与分能力分布，及时抓出“长精标样本被团灭”。
+      </div>
+      <div class="callout c-brand" style="margin:0">
+        <strong>3. 可验证合成 + 感知/推理拆解验收</strong>（CoSyn / ChartNet / AgSynth / Bad Seeing）<br>
+        保留原图、渲染代码/底表、预处理尺寸和原始回答；先算结构与答案再渲染反推，拆开“视觉事实读出”与“计算推理”分别核验。
+      </div>
+      <div class="callout c-good" style="margin:0">
+        <strong>4. 逐块状态台账 + 零模型规则体检</strong>（DataPrep-Bench / Qianfan-OCR）<br>
+        合成阶段记录每块的 <code>kept/skipped</code>（固定原因枚举）与版面框/页码/时空坐标（<code>Molmo2</code>），用纯正则脚本拦截占位问句、文档锚定泄露与遗漏切块。
+      </div>
+      <div class="callout c-warn" style="margin:0">
+        <strong>5. 配比与低冗余选样优先于单维猛洗</strong>（DCVLM / DataPrep-Bench / OnceSelect / PRISM）<br>
+        预筛池上额外过滤收益微小，单维长度/困惑度粗筛平均反而逊于随机；优先来源分层配比 + 聚类低冗余选样（<code>TSDS</code> / <code>OnceSelect</code>）并保留纯文本防退化。
+      </div>
+      <div class="callout c-warn" style="margin:0">
+        <strong>6. 先洗噪声，再按阶段选用动态信号</strong>（DataFlex / MMFineReason / MMVistaReason）<br>
+        静态高 Loss 和 ODM 会被不可学脏数据劫持；须先清脏样本，再结合 DeltaLoss / 视觉依赖加权调度，且 SFT（有教师轨迹可挑全错）与 RL（挑部分通过边界题）难度口径分开。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 2: OFFLINE FRAMEWORKS ==================== -->
+<section id="tab-offline" class="panel" role="tabpanel" aria-labelledby="nav-offline" tabindex="0">
+  <div class="pills" id="offline-subtabs">
+    <button class="pill active" data-sub="sub-dfmm">DataFlow-MM（8 类多模态算子全测）</button>
+    <button class="pill" data-sub="sub-df">DataFlow（文本+图文闭环+边界补测）</button>
+    <button class="pill" data-sub="sub-df-official" aria-controls="sub-df-official">DataFlow 官方编排与故障处理</button>
+    <button class="pill" data-sub="sub-dj">Data-Juicer 2.0（宽高/去重/BLIP/CLIP/字节）</button>
+    <button class="pill" data-sub="sub-nemo">NeMo Curator（Windows 阻塞 + CPU Stage 实测）</button>
+    <button class="pill" data-sub="sub-2026-offline">2026 离线合成与数据工厂（5 仓实测）</button>
+  </div>
+
+  <!-- Sub 1: DataFlow-MM -->
+  <div id="sub-dfmm" class="subpanel active">
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>DataFlow-MM 多模态算子全套重测（commit <code>1552534</code>）</h2>
+          <div class="card-sub">本地 CPU 实跑 <code>RuleBaseFilter</code>、<code>CLIPScoreFilter</code>、<code>ImageDeduplicateFilter</code>、<code>WikiQARefiner</code> · 模型 <code>clip-vit-base-patch32</code></div>
+        </div>
+        <span class="badge b-good">4/4 算子本地实跑通过</span>
+      </div>
+
+      <div class="callout c-warn">
+        <strong>实跑附带发现 2 个上游工程坑：</strong>
+        ① HF 官方 <code>OpenDCAI/dataflow-demo-image</code> 中的 <code>0.png/1.png/2.png</code> 仅为 <strong>132 字节 Git LFS 指针文本</strong>（无法解码，直接解释了官方 viewer 报错）；
+        ② <code>dataflow/utils/utils.py</code> 顶层强耦合 <code>import clip</code> 与 <code>import cv2</code>，即使算子只用 PIL 与 <code>transformers.CLIPModel</code> 也会触发缺包报错。
+      </div>
+
+      <h3>① RuleBaseFilter（规则级图文过滤，7 条输入）</h3>
+      <div class="mini-stat">
+        <div class="stat-chip">正确保留<strong style="color:var(--good)">1</strong></div>
+        <div class="stat-chip">正确剔除<strong style="color:var(--good)">3</strong></div>
+        <div class="stat-chip">误杀<strong style="color:var(--bad)">1</strong>（无空格中文）</div>
+        <div class="stat-chip">漏筛<strong style="color:var(--bad)">2</strong>（披萨错配 / <code>"OK."</code>）</div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th style="width:165px">样本 ID</th><th>实际样例内容（输入图像 + 问题 Q + 回答 A）</th><th style="width:76px">预期/实际</th><th style="width:82px">判定</th><th>核心原因</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>good_en_normal</code></td>
+              <td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/DataFlow-MM/dataflow/example/text2image_eval/1.png" alt="马与蓝花瓶"><div class="sample-meta"><strong>Q:</strong> What objects appear in this generated image?<br><strong>A:</strong> A brown horse standing next to a blue ceramic vase.</div></div></td>
+              <td>留 / 留</td><td><span class="badge b-good">正确保留</span></td><td>正常英文图文问答与合法图片</td>
+            </tr>
+            <tr>
+              <td><code>good_drop_watermark</code></td>
+              <td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/cat.jpg" alt="猫"><div class="sample-meta"><strong>Q:</strong> Describe this picture.<br><strong>A:</strong> <code>Copyright Confidential Watermark</code> sample image.</div></div></td>
+              <td>删 / 删</td><td><span class="badge b-good">正确剔除</span></td><td>命中水印/版权禁用词规则</td>
+            </tr>
+            <tr>
+              <td><code>good_drop_tiny_8x8</code></td>
+              <td><div class="sample-cell"><span class="badge b-neutral">8×8 红块</span><div class="sample-meta"><strong>Q:</strong> What color is shown in the picture?<br><strong>A:</strong> The picture is completely red.</div></div></td>
+              <td>删 / 删</td><td><span class="badge b-good">正确剔除</span></td><td>8×8 低于默认最小宽高 16×16</td>
+            </tr>
+            <tr>
+              <td><code>good_drop_lfs_corrupt_png</code></td>
+              <td><div class="sample-cell"><span class="badge b-bad">132B LFS</span><div class="sample-meta"><code>0.png</code>（仅存 LFS 指针文本，非真 PNG）<br><strong>Q:</strong> What is the title of the film... <strong>A:</strong> Nightmare Alley.</div></div></td>
+              <td>删 / 删</td><td><span class="badge b-good">正确剔除</span></td><td>图像解码失败，精准拦下</td>
+            </tr>
+            <tr>
+              <td><code>bad_false_drop_zh_no_space</code></td>
+              <td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/img2.jpg" alt="公交车"><div class="sample-meta"><strong>Q:</strong> 请描述这张图片里的主要交通工具和街景环境特征<br><strong>A:</strong> 画面中是一辆行驶在城市道路上的大型公共汽车。</div></div></td>
+              <td>留 / 删</td><td><span class="badge b-bad">误杀</span></td><td>默认按空格切词算平均词长（上限 20），连续中文被算成超长单词误杀</td>
+            </tr>
+            <tr>
+              <td><code>bad_leak_mismatched_pizza</code></td>
+              <td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/img2.jpg" alt="公交车"><div class="sample-meta"><strong>Q:</strong> Is this image showing a workout playlist or a bus?<br><strong>A:</strong> A steaming cheese pizza with pepperoni slices sits on a wooden table.</div></div></td>
+              <td>删 / 留</td><td><span class="badge b-bad">漏筛</span></td><td>公交图配披萨答案，规则算子不看图文语义照常放行</td>
+            </tr>
+            <tr>
+              <td><code>bad_leak_short_ok_with_q</code></td>
+              <td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/cat.jpg" alt="猫"><div class="sample-meta"><strong>Q:</strong> Is there any detailed description of the scene?<br><strong>A:</strong> <code>OK.</code></div></div></td>
+              <td>删 / 留</td><td><span class="badge b-bad">漏筛</span></td><td>上游将 <code>question + answer</code> 拼接算长度，长问题掩盖了极短无效答案</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>② CLIPScoreFilter（跨模态匹配得分可视化 · <code>keep_ratio=0.6</code>）</h3>
+      <div class="thumb-grid">
+        <div class="thumb-card">
+          <div class="thumb-img-box"><img src="../工程代码/DataFlow-MM/dataflow/example/text2image_eval/1.png" alt="马与蓝花瓶"></div>
+          <div class="thumb-body">
+            <div class="thumb-title"><span>1.png · 匹配最高</span><span class="badge b-good">0.3875</span></div>
+            “a brown horse and a blue vase” → 正确保留
+          </div>
+        </div>
+        <div class="thumb-card">
+          <div class="thumb-img-box"><img src="../工程代码/DataFlow-MM/dataflow/example/text2image_eval/2.png" alt="马在车右"></div>
+          <div class="thumb-body">
+            <div class="thumb-title"><span>2.png · 空间反转盲区</span><span class="badge b-bad">0.3488 &gt; 0.3456</span></div>
+            写反“车在马右”得分竟高于正确“马在车右”，漏筛！
+          </div>
+        </div>
+        <div class="thumb-card">
+          <div class="thumb-img-box"><img src="../工程代码/Data-Juicer/tests/ops/data/img1.png" alt="舒适的床"></div>
+          <div class="thumb-body">
+            <div class="thumb-title"><span>img1.png · 被固定比例误杀</span><span class="badge b-bad">0.2424</span></div>
+            正常样本得分低于暴力脑补句（0.2496），被 <code>keep_ratio=0.6</code> 误杀
+          </div>
+        </div>
+        <div class="thumb-card">
+          <div class="thumb-img-box"><img src="../工程代码/Data-Juicer/tests/ops/data/img2.jpg" alt="公交车"></div>
+          <div class="thumb-body">
+            <div class="thumb-title"><span>img2.jpg · 跨类错配剔除</span><span class="badge b-good">0.1224</span></div>
+            公交配披萨得分断崖下跌，准确剔除；但“no bus”仍得 0.2385
+          </div>
+        </div>
+      </div>
+
+      <div id="clip-bars" style="margin-top:8px;"></div>
+      <div class="callout c-bad">
+        <strong>固定比例截断陷阱：</strong>仅输入 5 条<strong>全部正确</strong>样本并设 <code>keep_ratio=0.8</code>，上游按百分位硬切仍强制误杀 1 条好样本（<code>match_bed</code>）。
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h3>③ ImageDeduplicateFilter（CLIP 图像余弦 ≥ 0.90，7 条样例）</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>样本 ID</th><th>实际样例（图 + 变换/问题）</th><th>相似度</th><th>判定</th></tr></thead>
+              <tbody>
+                <tr><td><code>bus_orig</code></td><td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/img2.jpg" alt="公交原图"><div class="sample-meta">原图 · Q: What vehicle is shown?</div></div></td><td class="num">0.9333</td><td><span class="badge b-good">正确保留</span></td></tr>
+                <tr><td><code>bus_recompressed_dup</code> / <code>bus_resized_dup</code></td><td><div class="sample-meta">同公交图 JPEG q=30 压缩版 &amp; 0.5×缩放版 · 同问</div></td><td class="num">—</td><td><span class="badge b-good">2 副本正确去重</span></td></tr>
+                <tr><td><code>vqa_same_img_q1</code></td><td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/DataFlow-MM/dataflow/example/text2image_eval/1.png" alt="马与花瓶"><div class="sample-meta"><strong>Q1:</strong> What animal is in the image?</div></div></td><td class="num">1.0000</td><td><span class="badge b-good">正确保留</span></td></tr>
+                <tr><td><code>vqa_same_img_q2_diff_question</code></td><td><div class="sample-meta">同一张 <code>1.png</code> · <strong>Q2:</strong> What color is the vase?</div></td><td class="num">1.0000</td><td><span class="badge b-bad">误杀同图多题</span></td></tr>
+                <tr><td><code>distinct_horse_car</code> / <code>distinct_cat</code></td><td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/DataFlow-MM/dataflow/example/text2image_eval/2.png" alt="马与车"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/cat.jpg" alt="猫"><div class="sample-meta">不同场景图 · 问位置 / 问动物</div></div></td><td class="num">0.0000</td><td><span class="badge b-good">正确保留</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3>④ WikiQARefiner（5 条输入原文与实际解析对照）</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>样本 ID</th><th>实际输入文本摘要</th><th>解析结果</th></tr></thead>
+              <tbody>
+                <tr><td><code>good_standard_unnumbered_2qa</code></td><td><code>### Wikipedia Article\nNightmare Alley...\nQuestion: Who directed...\nAnswer: Guillermo del Toro.\nQuestion: What genre...\nAnswer: **Psychological **thriller** film**.</code></td><td><span class="badge b-good">抽出 2 题</span> 并清掉嵌套 <code>**</code></td></tr>
+                <tr><td><code>bad_numbered_list_space_bug</code></td><td><code>1. Question: Who directed...\nAnswer: Guillermo del Toro.\n2. Question: What genre...\nAnswer: Psychological thriller film.</code></td><td><span class="badge b-bad">吞题 Bug</span> L54 漏 <code>\s*</code> 致第 2 题整段被吞进第 1 题 answer</td></tr>
+                <tr><td><code>good_fallback_qa_only</code></td><td><code>The image shows a brown horse beside a blue vase.\nQ: What color is the vase?\nA: Blue.</code></td><td><span class="badge b-good">抽出 1 题</span></td></tr>
+                <tr><td><code>bad_chinese_qa_labels</code></td><td><code>这是一张展示公共汽车...\n1. 问：图片里的主要车辆是什么？\n答：公共汽车。</code></td><td><span class="badge b-bad">qas=[] 归零</span></td></tr>
+                <tr><td><code>bad_missing_answer_prefix</code> / <code>hallucinated</code></td><td>① 漏写 <code>Answer:</code>；② <code>The Eiffel Tower is located in Tokyo, Japan...</code></td><td><span class="badge b-bad">①丢弃 ②幻觉放行</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:20px;">⑤ 补充能力边界实测（独立环境 <code>df-dataflowmm</code> · 4 类高频算子真 Bug 复现）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th style="width:185px">算子</th><th>实际测试输入样例</th><th>实测输出与边界结论（Good / Bad）</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>ImageDiversityFilter</code></td>
+              <td>4 条有序流：<code>row0(cat+文1)</code> → <code>row1(bus+文1重复)</code> → <code>row2(bus+文2全新)</code> → <code>row3(horse+文3)</code></td>
+              <td><span class="badge b-good">Good</span> 保留 <code>row0/row3</code>、剔除 <code>row1</code>。<br><span class="badge b-bad">上游缓存污染 Bug (L100-103)</span> <code>row1</code> 因文本重复被拒，但新图 <code>bus</code> 已被写入 <code>_hashes</code>，导致后续全新合法的 <code>row2</code> <strong>被误杀</strong>！</td>
+            </tr>
+            <tr>
+              <td><code>Conversation2Message</code></td>
+              <td>① 标准 <code>human/gpt</code> 单图；② 含 <code>from:"system"</code> 对话；③ 2 图配 1 个 <code>&lt;image&gt;</code>；④ 1 图配 2 个 <code>&lt;image&gt;</code></td>
+              <td><span class="badge b-good">Good</span> ① 正确转为 <code>['system','user','assistant']</code>。<br><span class="badge b-bad">3 项边界故障</span> ② 原 <code>system</code> 被 L76 篡改为 <code>assistant</code>；③ 静默丢弃第 2 张图（输出仅 1 图）；④ 抛 <code>ValueError</code> 整批崩溃。</td>
+            </tr>
+            <tr>
+              <td><code>VisionDependentFilter</code> &amp; <code>FailRateFilter</code></td>
+              <td>本地 <code>SmolVLM-256M</code>：① 常识题 <code>2+2? → 4</code>；② 视觉题 <code>What secret code/color?</code></td>
+              <td><span class="badge b-good">Good</span> <code>VisionDependentFilter</code> 无图答出 <code>"4."</code> 自动剔除文本捷径题，仅保留视觉依赖题。<br><span class="badge b-bad">源码参数名 Bug (L93 vs L99)</span> <code>FailRateFilter</code> 非 Ray 分支误传 <code>image_inputs=</code>（Ray 分支为 <code>image_list=</code>），单机直接 <code>TypeError</code> 崩溃。</td>
+            </tr>
+            <tr>
+              <td><code>TextNormalizer</code></td>
+              <td>① EN: <code>It's 20% faster than Mr. Smith's baseline!</code>；② ZH/EN 开启 <code>remove_puncs=True</code> 输入 <code>圆周率约等于3.14，温度变化-5.2℃，公式a+b=c</code> 与 <code>pi=3.14, temp=-5.2C</code></td>
+              <td><span class="badge b-good">Good</span> ① 规范为 <code>it is 20% faster than mister smiths baseline</code>。<br><span class="badge b-bad">数值公式破坏</span> ② 负号/小数点/运算符被剥离：<code>-5.2℃</code> 变正数 <code>五点二℃</code>，<code>a+b=c</code> 变 <code>a b c</code>，英文 <code>3.14</code> 变 <code>314</code>。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub 2: DataFlow -->
+  <div id="sub-df" class="subpanel">
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>DataFlow 首轮实测：文本清洗 + 图文问答与 SFT 导出闭环（commit <code>316322e</code>）</h2>
+          <div class="card-sub">本地 CPU 实跑 <code>HashDeduplicateFilter</code> / <code>WordNumberFilter</code> / <code>PromptedVQAGenerator</code>（<code>SmolVLM-256M-Instruct</code>）</div>
+        </div>
+        <span class="badge b-good">端到端闭环已跑通</span>
+      </div>
+
+      <h3>① 图文问答闭环：4 张构造样例内容与预处理尺寸（512 vs 2048）对照</h3>
+      <div class="thumb-grid">
+        <div class="thumb-card">
+          <div class="thumb-img-box"><img src="DataFlow/图文结果/images/red.png" alt="纯红图"></div>
+          <div class="thumb-body">
+            <div class="thumb-title"><span><code>red</code> · 384×384 纯红图</span><span class="badge b-good">归一后保留</span></div>
+            <strong>Q:</strong> What is the color of the image? Reply with one color word.<br>
+            <strong>期望:</strong> <code>red</code> · <strong>模型输出(512/2048):</strong> <code>Red</code>（逐字比对误杀，归一后保留）
+          </div>
+        </div>
+        <div class="thumb-card">
+          <div class="thumb-img-box"><img src="DataFlow/图文结果/images/blue.png" alt="纯蓝图"></div>
+          <div class="thumb-body">
+            <div class="thumb-title"><span><code>blue</code> · 384×384 纯蓝图</span><span class="badge b-good">归一后保留</span></div>
+            <strong>Q:</strong> What is the color of the image? Reply with one color word.<br>
+            <strong>期望:</strong> <code>blue</code> · <strong>模型输出(512/2048):</strong> <code>Blue</code>（逐字比对误杀，归一后保留）
+          </div>
+        </div>
+        <div class="thumb-card">
+          <div class="thumb-img-box"><img src="DataFlow/图文结果/images/circles.png" alt="两个黑圆"></div>
+          <div class="thumb-body">
+            <div class="thumb-title"><span><code>circles</code> · 两个黑色实心圆</span><span class="badge b-warn">尺寸敏感</span></div>
+            <strong>Q:</strong> How many black circles are there? Reply with one number.<br>
+            <strong>期望:</strong> <code>2</code> · <strong>512 输出:</strong> <code>1.</code>（错） → <strong>2048 输出:</strong> <code>2.</code>（对！）
+          </div>
+        </div>
+        <div class="thumb-card">
+          <div class="thumb-img-box"><img src="DataFlow/图文结果/images/blank.png" alt="空白图"></div>
+          <div class="thumb-body">
+            <div class="thumb-title"><span><code>blank</code> · 384×384 纯白空图</span><span class="badge b-bad">幻觉拒收</span></div>
+            <strong>Q:</strong> What number is on the speed limit sign? If there is no sign, reply unknown.<br>
+            <strong>期望:</strong> <code>unknown</code> · <strong>两次输出:</strong> <code>0.</code>（无图依据，剔除）
+          </div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>图像长边与规则（4 图）</th><th class="num">正确保留</th><th class="num">正确剔除</th><th class="num">误杀</th><th class="num">漏筛</th></tr></thead>
+            <tbody>
+              <tr><td>512，逐字精确匹配</td><td class="num">0</td><td class="num">2</td><td class="num" style="color:var(--bad);font-weight:700">2</td><td class="num">0</td></tr>
+              <tr><td>512，格式归一后匹配</td><td class="num">2</td><td class="num">2</td><td class="num">0</td><td class="num">0</td></tr>
+              <tr><td><strong>2048，格式归一后匹配</strong></td><td class="num" style="color:var(--good);font-weight:700">3</td><td class="num">1</td><td class="num">0</td><td class="num">0</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code-box"><span class="hl-ok">// 导出的标准 SFT 训练样本（sft.jsonl）</span>
+{"messages": [
+  {"role": "user", "content": "&lt;image&gt;\nWhat is the color of the image? Reply with one color word."},
+  {"role": "assistant", "content": "red"}
+], "images": ["images/red.png"]}
+
+<span class="hl-err">// Bad Case：同批混入 {"id":"missing","raw_content":null}</span>
+算子跳过空输入后将 1 条回答写回 2 行 → 抛出 ValueError 整批失败！</div>
+      </div>
+
+      <h3>② 文本清洗（MD5 去重 + 词数过滤，6 条手工构造输入原文与判定）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th style="width:125px">样本 ID</th><th>实际输入文本原文</th><th style="width:110px">去重后</th><th style="width:115px">min_words=3</th><th style="width:115px">min_words=1</th></tr></thead>
+          <tbody>
+            <tr><td><code>en_valid</code></td><td><code>Shut the inlet valve before inspecting the filter.</code>（8 词）</td><td><span class="badge b-good">保留</span></td><td><span class="badge b-good">保留 (Good)</span></td><td><span class="badge b-good">保留 (Good)</span></td></tr>
+            <tr><td><code>en_duplicate</code></td><td><code>Shut the inlet valve before inspecting the filter.</code>（逐字副本）</td><td><span class="badge b-good">MD5 剔除</span></td><td>—</td><td>—</td></tr>
+            <tr><td><code>en_paraphrase</code></td><td><code>Before inspecting the filter, shut the inlet valve.</code>（同义倒装）</td><td><span class="badge b-bad">漏过去重</span></td><td><span class="badge b-bad">漏筛</span></td><td><span class="badge b-bad">漏筛</span></td></tr>
+            <tr><td><code>zh_valid</code></td><td><code>检查过滤器之前，请先关闭进水阀。</code>（无空格，计为 1 词）</td><td><span class="badge b-good">保留</span></td><td><span class="badge b-bad">误杀</span></td><td><span class="badge b-good">恢复保留</span></td></tr>
+            <tr><td><code>noise</code></td><td><code>buy buy buy buy buy now</code>（重复垃圾广告，6 词）</td><td><span class="badge b-good">保留</span></td><td><span class="badge b-bad">漏筛</span></td><td><span class="badge b-bad">漏筛</span></td></tr>
+            <tr><td><code>short_noise</code></td><td><code>buy</code>（单词广告，1 词）</td><td><span class="badge b-good">保留</span></td><td><span class="badge b-good">正确剔除</span></td><td><span class="badge b-bad">随中文放行</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:20px;">③ 补充边界实测：MinHash 近似去重 / NgramFilter / 三级流水线串联（独立环境 <code>df-dataflow</code>）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th style="width:190px">算子 / 串联链路</th><th>实际输入样例</th><th>实测输出与结论</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>MinHashDeduplicateFilter</code><br>(<code>ngram=5, th=0.85</code>)</td>
+              <td>改写近重复句；以及 2 条同长模板但答案相反的 VQA：<code>"...primary color? Answer: Red."</code> vs <code>"...Answer: Blue."</code></td>
+              <td><span class="badge b-good">Good</span> 精准去除改写近重复句，双参数冲突抛 <code>ValueError</code>。<br><span class="badge b-bad">同模板 VQA 误杀</span> <code>vqa_template_blue</code> 因共享长问句模板 5-gram 高度重合，被当作 <code>Red</code> 的重复项误删！</td>
+            </tr>
+            <tr>
+              <td><code>NgramFilter</code><br>(<code>min_score=0.8, ngrams=5</code>)</td>
+              <td>① 干净英文；② 干净无空格中文；③ 复读垃圾 <code>buy cheap watches...</code>；④ 合法 4 词短答 <code>The cat is sleeping.</code></td>
+              <td><span class="badge b-good">Good</span> <code>language='auto'</code> 下中英长句均得 <code>1.0</code> 保留，复读垃圾得分 <code>0.3125</code> 剔除。<br><span class="badge b-bad">双误杀</span> 默认 <code>language='en'</code> 把中文打 <code>0.0</code> 分误杀；即使 <code>auto</code>，合法 4 词短答（&lt;5词）仍得 <code>0.0</code> 分误杀。</td>
+            </tr>
+            <tr>
+              <td>三级串联流水线<br>(<code>Hash→WordNum→Ngram</code>)</td>
+              <td>5 条混合样本：含精确重复、空串 <code>""</code>、纯空格 <code>"     "</code>、长复读句、1 条正常句</td>
+              <td><span class="badge b-good">Good</span> 5 → 4 → 2 → 1 净化为唯一合格样本。<br><span class="badge b-warn">空串漏过 Hash</span> <code>""</code> 与 <code>"     "</code> 在 <code>HashDeduplicateFilter</code> 算出不同 MD5 均保留，需下游词数过滤器兜底。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="sub-df-official" class="subpanel">
+    <section class="card" aria-labelledby="df-official-title">
+      <div class="card-hd">
+        <div>
+          <h2 id="df-official-title">DataFlow 官方算子编排、运行与故障处理</h2>
+          <div class="card-sub">DataFlow <code>316322e</code> · DataFlow-MM <code>1552534</code></div>
+        </div>
+        <a href="../调研/DataFlow官方算子编排与故障处理.md">完整调研与复跑命令</a>
+      </div>
+      <p>首轮用小样本定位算子的误杀、漏筛和报错。此次补跑 4 个官方离线示例，再用首轮的 VQA 坏样本验证前置校验和格式转换能在哪一步拦截错误。</p>
+      <h3>算子怎么组织，结果怎么传</h3>
+      <p>按锁定源码中的注册声明统计，DataFlow 有 <strong>207 个</strong>，DataFlow-MM 有 <strong>67 个</strong>。先按文本、推理、代码、图像或音频等任务领域分模块，再按生成、评估、过滤和清洗等职责找算子。<code>dataflow init</code> 会复制 CPU、API、GPU 模板和示例数据。</p>
+      <div class="callout c-brand">
+        <strong>官方训练问答例</strong><br>
+        结构检查写出 <code>source_valid</code> 和 <code>source_error</code> → 按标记保留样本 → 转成 <code>messages</code> → 校验对话结构 → 导出训练文件。
+        <code>forward()</code> 定义执行顺序，<code>FileStorage</code> 把前一步的输出交给后一步，并保存各步文件供复核。
+      </div>
+      <p>DataFlow-MM 的官方图文选择示例串联规则筛选、CLIP 匹配、图像去重、KNN、无图答题筛选和有图难例筛选。后一步使用前一步的保留集，某条好样本被误删时可以回到该步之前的文件重新筛。</p>
+      <div class="lit-links">
+        <a href="https://opendcai.github.io/DataFlow-Doc/zh/api/home/">官方算子目录</a>
+        <a href="https://opendcai.github.io/DataFlow-Doc/zh/guide/first_pipeline/">官方快速上手</a>
+        <a href="https://github.com/OpenDCAI/DataFlow-MM/blob/155253460f6f2e50705a3e779f259b382a382822/test/test_data_selection.py#L90-L139">DataFlow-MM 官方图文流程</a>
+      </div>
+      <h3>发生错误时由哪一步处理</h3>
+      <ul>
+        <li><strong>字段接错</strong>。使用 <code>PipelineABC.compile()</code> 的流水线会检查输入列名和上游输出列。某一行的字段为空、图片损坏等问题需要在执行前检查。</li>
+        <li><strong>步骤中断或请求失败</strong>。可以利用已保存的步骤文件或配置批次检查点恢复。支持记录的执行器可保留单条失败原因，再用 <code>only_failed=True</code> 回放。视觉 Serving 需要核对自己的接口和失败处理。</li>
+        <li><strong>结果格式正确但内容答错</strong>。在生成后接评估与过滤，用底表、原文、标注答案或图像证据判断。需要重新生成时，由流程显式规定何时回退。</li>
+      </ul>
+      <div class="lit-links">
+        <a href="https://github.com/OpenDCAI/DataFlow/blob/316322e22db0556260b7f15bd84c39eaa8727a35/dataflow/pipeline/Pipeline.py#L44-L136">字段检查源码</a>
+        <a href="https://opendcai.github.io/DataFlow-Doc/zh/guide/resume/">官方断点恢复</a>
+        <a href="https://github.com/OpenDCAI/DataFlow-MM/blob/155253460f6f2e50705a3e779f259b382a382822/dataflow/statics/pipelines/api_pipelines/vision_mct_reasoning_api_pipeline.py#L64-L89">官方空推理链回退</a>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="df-official-runs">
+      <div class="card-hd"><h2 id="df-official-runs">官方离线示例实跑结果</h2></div>
+      <div class="tbl-wrap df-official-table" role="region" aria-labelledby="df-official-runs" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">官方示例</th><th scope="col">本地结果与产物</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">23 步文本清洗</th><td>10 条输入最终保留 <strong>6 条</strong>，保存 23 份步骤文件。第 4 步 MinHash 去重后 9 条，第 6 步词数过滤后 8 条。 <a href="../artifacts/DataFlow官方编排核验/text_pt_filter/run_with_torch.log">运行日志</a> · <a href="../artifacts/DataFlow官方编排核验/text_pt_filter/run/cache/dataflow_cache_step_step23.jsonl">最终输出</a></td></tr>
+            <tr><th scope="row">问答训练准备</th><td>3 条问答中 1 条空答案标记为 <code>empty_content</code> 并剔除，最终导出 <strong>2 条</strong>训练消息。 <a href="../artifacts/DataFlow官方编排核验/training_data_preparation/cache/dataflow_cache_step_step1.jsonl">首步检查</a> · <a href="../artifacts/DataFlow官方编排核验/training_data_preparation/training.jsonl">训练输出</a></td></tr>
+            <tr><th scope="row">对话格式转换</th><td>Alpaca、ShareGPT 和工具对话共 6 条，<strong>3 条匹配预期并导出</strong>，3 条因空内容、对话不完整或缺少工具响应被剔除。 <a href="../artifacts/DataFlow官方编排核验/conversation_training_preparation/summary.json">结果汇总</a></td></tr>
+            <tr><th scope="row">坏行隔离与重跑</th><td>用官方模拟服务隔离 1 行坏 JSON；10 条可读输入首轮成功 8 条，只回放失败的 2 条，最终 <strong>10 条成功</strong>。 <a href="../artifacts/DataFlow官方编排核验/resilient_jsonl_processing/read-errors.jsonl">坏行记录</a> · <a href="../artifacts/DataFlow官方编排核验/resilient_jsonl_processing/ledger/report.json">回放汇总</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="df-official-cases">
+      <div class="card-hd"><h2 id="df-official-cases">首轮实测问题与可用的补齐方式</h2></div>
+      <div class="tbl-wrap df-official-table" role="region" aria-labelledby="df-official-cases" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">首轮发现</th><th scope="col">官方能力、补齐方式和验证结果</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">空输入拖垮 VQA 批次</th><td><strong>已用原样本对照。</strong> 无前置时编译通过，生成写回报行数不匹配。接官方 <code>PandasOperator</code>，配置项目的非空图文规则后，空行被挡住，正常行继续输出。模型回答用固定值验证行对齐。 <a href="../artifacts/DataFlow官方编排核验/vqa_guard/result.json">对照结果</a></td></tr>
+            <tr><th scope="row">SFT 图文字段手工拼接</th><td><strong>官方 <code>VQAFormatter</code> 已实跑。</strong> 映射到 <code>vqa_pair</code> 后可生成 <code>messages</code> 和 <code>images</code>。本次缺图样本收到警告后仍被导出，图片存在性和可读性需前置检查。 <a href="../artifacts/DataFlow官方编排核验/vqa_formatter.log">格式化日志</a></td></tr>
+            <tr><th scope="row">空图硬答、数量答错</th><td>现有图文实测中，长边 2048 时两圆计数答对，空白图仍给数字。官方案例有 <code>VisualGroundingRefiner</code> 做看图复核；接到这批题之前还需验证空图、计数等题型。 <a href="README.md#dataflow-图文问答与-sft-导出">原实测</a> · <a href="https://github.com/OpenDCAI/DataFlow-MM/blob/155253460f6f2e50705a3e779f259b382a382822/dataflow/statics/pipelines/api_pipelines/image_scale_caption_api_pipeline.py#L141-L172">官方视觉复核流程</a></td></tr>
+            <tr><th scope="row">图文匹配误杀或漏筛</th><td>CLIP 适合先筛公交图配披萨这类粗错配。绝对阈值可避免固定比例强制淘汰好样本。原实测左右写反得 <strong>0.3488</strong>，正确描述为 <strong>0.3456</strong>，同一个下限阈值分不开这对样本，需独立核对图像证据。 <a href="DataFlow-MM/实测/exp2_clipscore_filter/result.json">原始分数</a></td></tr>
+            <tr><th scope="row">同图多题误杀、去重缓存污染</th><td>官方 <code>BatchVQAGenerator</code> 支持一图多题。先在图片层归并，展开问答后用图、问题和答案确定重复项。<code>ImageDiversityFilter</code> 的缓存更新顺序需要修正或绕开，已误删的样本从前一步回取。 <a href="DataFlow-MM/实测/exp3_image_dedup/result.json">去重实测</a></td></tr>
+            <tr><th scope="row">中文、短答、QA 解析与数值破坏</th><td><code>NgramFilter(language="auto")</code> 原实测可保住合格中文长句；短答按题型单独处理。对 <code>WikiQARefiner</code> 可在解析前归一标签或做结构化校验，解析后单独核对事实。数值与公式保留原文，按字段决定是否做 <code>TextNormalizer</code>。 <a href="../调研/DataFlow官方算子编排与故障处理.md#既有实测问题与官方算子复用">用例与验证状态</a></td></tr>
+            <tr><th scope="row">角色转换、图数失配与难例筛选报错</th><td>对话转换前校验角色与媒体占位符。无图回答、有图回答和调用失败状态用各自字段。单机 <code>FailRateFilter</code> 参数错误需要修正 Serving 接口或替换实现。相关替代组合已核对源码，接入原样本后待实跑。 <a href="../调研/DataFlow官方算子编排与故障处理.md#既有实测问题与官方算子复用">源码与替代方案</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Sub 3: Data-Juicer 2.0 -->
+  <div id="sub-dj" class="subpanel">
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Data-Juicer 2.0 多模态算子与 OP Insight Mining 实测（commit <code>5ac35f4</code>）</h2>
+          <div class="card-sub">使用仓库内置 <code>tests/ops/data/</code> 官方图片 + 本地 <code>Salesforce/blip-itm-base-coco</code> 实跑</div>
+        </div>
+        <span class="badge b-good">4 大原生能力全跑通</span>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <h3>① 宽高 + 长宽比串联过滤（6 条实际输入样例）</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>样本 ID</th><th>实际样例（图 + 文本）</th><th>尺寸 / 长宽比</th><th>判定</th></tr></thead>
+              <tbody>
+                <tr><td><code>good_bed</code></td><td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/img1.png" alt="床"><div class="sample-meta"><code>&lt;__dj__image&gt; A comfortable bed.</code></div></div></td><td>336×336 (1.0)</td><td><span class="badge b-good">正确保留</span></td></tr>
+                <tr><td><code>good_cat</code></td><td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/cat.jpg" alt="猫"><div class="sample-meta"><code>&lt;__dj__image&gt; A cat.</code></div></div></td><td>640×480 (1.33)</td><td><span class="badge b-good">正确保留</span></td></tr>
+                <tr><td><code>good_drop_1x1</code></td><td><div class="sample-meta">1×1 白色像素图 + <code>&lt;__dj__image&gt; A cat on a sofa.</code></div></td><td>1×1 (1.0)</td><td><span class="badge b-good">正确剔除</span></td></tr>
+                <tr><td><code>good_drop_banner_30to1</code></td><td><div class="sample-meta">600×20 灰色横幅 + <code>&lt;__dj__image&gt; A website banner strip.</code></div></td><td>600×20 (30.0)</td><td><span class="badge b-good">正确剔除</span></td></tr>
+                <tr><td><code>bad_false_drop_small_32x48</code></td><td><div class="sample-meta">32×48 清晰纯蓝块 + <code>What color is this? Blue.</code></div></td><td>32×48 (0.67)</td><td><span class="badge b-bad">误杀</span></td></tr>
+                <tr><td><code>bad_leak_empty_images</code></td><td><div class="sample-meta"><code>images: []</code>（无图）+ <code>What color is this image?</code></div></td><td>空数组 <code>[]</code></td><td><span class="badge b-bad">连续漏筛</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3>② 感知哈希去重 <code>ImageDeduplicator(phash)</code></h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>样本 ID &amp; 变换</th><th>实际样例（图 + 文本）</th><th>判定</th></tr></thead>
+              <tbody>
+                <tr><td><code>cat_orig</code> / <code>q30</code> / <code>resized_png</code></td><td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/cat.jpg" alt="cat"><div class="sample-meta">猫原图 vs JPEG q30 压缩 &amp; 0.5×PNG · 同 hash <code>f030474e4a5b79f9</code></div></div></td><td><span class="badge b-good">准确去重 2 条</span></td></tr>
+                <tr><td><code>cat_hflip</code> / <code>cat_rot90</code></td><td><div class="sample-meta">同一 <code>cat.jpg</code> 做水平镜像 / 旋转 90° → hash 跳变 <code>a565...</code> / <code>8143...</code></div></td><td><span class="badge b-bad">2 条漏去重</span></td></tr>
+                <tr><td><code>lena_full</code> vs <code>lena_face_crop</code></td><td><div class="sample-cell"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/lena.jpg" alt="lena"><img class="inline-img-sm" src="../工程代码/Data-Juicer/tests/ops/data/lena-face.jpg" alt="lena-face"><div class="sample-meta">完整人像 vs 局部人脸裁剪 · hash 不同（<code>99c6...</code> vs <code>8b94...</code>）</div></div></td><td><span class="badge b-bad">裁剪漏去重</span></td></tr>
+                <tr><td>VQA 同图多题（<code>img2.jpg</code>）</td><td><div class="sample-meta">Q1 <code>What vehicle... A bus.</code> / Q2 <code>Is the bus outdoors? Yes.</code> / Q1 副本</div></td><td><span class="badge b-good">consider_text=True 救回 Q2</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <h3>③ BLIP-ITM 图文匹配 + ④ OP Insight Mining 交互对比（复现论文经典预警！）</h3>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+        <span style="font-size:13px;font-weight:700;">切换 BLIP 过滤阈值：</span>
+        <div class="pills" id="blip-toggle" style="margin:0;">
+          <button class="pill active" data-th="0.003">官方默认 min_score = 0.003</button>
+          <button class="pill" data-th="0.5">严格阈值 min_score = 0.50</button>
+        </div>
+      </div>
+      <div id="blip-insight-box" class="mini-stat"></div>
+      <div class="grid-2" style="align-items:start;">
+        <div id="blip-bars"></div>
+        <div>
+          <div class="thumb-card" style="margin-bottom:12px;">
+            <div class="thumb-img-box"><img src="../工程代码/Data-Juicer/tests/ops/data/img3.jpg" alt="持伞女士黑白照"></div>
+            <div class="thumb-body">
+              <div class="thumb-title"><span>同一张 img3.jpg 的长文本 6× 分数暴跌</span><span class="badge b-bad">0.7534 → 0.1219</span></div>
+              短句（72 字符）得 <strong>0.7534</strong>；高质量精标长描述（301 字符）骤降至 <strong>0.1219</strong>！调高阈值至 0.50 时，平均长度从 <code>91.5 → 50.0</code>、长描述 <code>2 → 0</code>（团灭），且留存 3 条里有 2 条其实是缺图/缺占位符漏筛！
+            </div>
+          </div>
+          <div class="callout c-bad" style="margin:0;">
+            <strong>坐实源码 2 个漏筛机制：</strong><code>images: []</code> 缺图记录与漏写 <code>&lt;__dj__image&gt;</code> 占位符的错配样本（公交图配披萨）均产生空分数数组 <code>[]</code>，在任意阈值下都<strong>默认放行</strong>！
+          </div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:20px;">④ 补充边界实测：CLIP 相似度 / 多图 <code>any</code> vs <code>all</code> / 字节大小过滤（本地 <code>clip-vit-base-patch32</code>）</h3>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th style="width:205px">算子与配置</th><th>实际输入样例</th><th>实测数值与边界结论</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>ImageTextSimilarityFilter</code><br>(<code>min_score=0.22</code>)</td>
+              <td>① <code>cat.jpg</code> + <code>"A photo of a cat."</code> / <code>img2.jpg</code> + <code>"A red bus."</code>；② 错配 <code>cat.jpg</code> + 披萨；③ 否定句 <code>"no cat anywhere"</code>；④ 空图 <code>images: []</code></td>
+              <td><span class="badge b-good">Good</span> 匹配高分（<code>0.2487 / 0.2941</code>）保留，披萨错配（<code>0.1477</code>）剔除。<br><span class="badge b-bad">双漏筛</span> 否定句得 <strong>0.2526</strong> 高分放行；空图列表 <code>clip_scores=[]</code> 静默放行。</td>
+            </tr>
+            <tr>
+              <td>多图交错 <code>any</code> vs <code>all</code><br>(<code>SpecialTokens.eoc</code> 分段)</td>
+              <td>2 图交错样本：第 1 段 <code>cat.jpg</code>+猫（匹配）+ 第 2 段 <code>img2.jpg</code>+披萨（错配）</td>
+              <td>两段 CLIP 分分别为 <code>[0.2439, 0.1578]</code>：<br><span class="badge b-bad">默认 any 漏筛</span> <code>kept=True</code> 放过含错配图的样本；<span class="badge b-good">all 精准拦截</span> <code>kept=False</code>。</td>
+            </tr>
+            <tr>
+              <td><code>ImageSizeFilter</code><br>(<code>min_size='2KB'</code>)</td>
+              <td>① <code>cat.jpg</code>（173,131 B）；② 1×1 坏图（69 B）；③ 清晰 <code>256×256</code> 纯红 PNG（761 B）</td>
+              <td><span class="badge b-good">Good</span> 自然图保留、1×1 坏图剔除。<br><span class="badge b-bad">高压缩纯色图误杀</span> 清晰 256×256 纯色 PNG 因无损压缩仅 <strong>761 B</strong> (&lt;2KB) 被误杀。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub 4: NeMo Curator -->
+  <div id="sub-nemo" class="subpanel">
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>NVIDIA NeMo Curator 本地核验与阻塞记录（commit <code>a3a2e8f</code> · v1.4.0）</h2>
+          <div class="card-sub">按约定如实记录原生 Windows 环境阻塞与上游源码走读发现，不强行绕过或伪造结果</div>
+        </div>
+        <span class="badge b-warn">原生 Windows 阻塞 · 需 Linux + CUDA 12</span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th style="width:190px">核验项</th><th style="width:260px">实测命令 / 上游源码位置</th><th>实际结果与阻塞原因</th></tr></thead>
+          <tbody>
+            <tr><td><strong>PyPI 依赖解析</strong></td><td><code>pip install --dry-run "nemo-curator[image_cpu]"</code></td><td><code>image_cpu</code> extra 仅含 <code>Pillow</code> 和 <code>torchvision</code>，<strong>不包含图像读取所需的 <code>nvidia-dali</code> 和去重所需的 RAPIDS</strong>。</td></tr>
+            <tr><td><strong>图像读取硬依赖 DALI</strong></td><td><code>image_reader.py</code> L60–68 &amp; <code>pyproject.toml</code> L171</td><td><code>ImageReaderStage</code> 强依赖 <code>nvidia.dali</code>（缺则抛 <code>RuntimeError</code>）；NVIDIA DALI <strong>仅发布 Linux 轮子，无原生 Windows 支持</strong>。</td></tr>
+            <tr><td><strong>语义去重硬依赖 RAPIDS</strong></td><td><code>pyproject.toml</code> L100–108</td><td><code>deduplication_cuda12</code> 强依赖 <code>cudf-cu12</code> / <code>cuml-cu12</code> / <code>raft-dask-cu12</code> 等全套 Linux-only GPU 库。</td></tr>
+            <tr><td><strong>WSL2 子系统探针</strong></td><td><code>wsl -l -v</code></td><td>当前执行环境返回 <code>Wsl/E_ACCESSDENIED</code>，无法自动切入 Ubuntu 子系统。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>补测：原生纯 Python CPU Stage 实跑结果（独立环境 <code>df-nemocurator</code> · <code>stages/interleaved</code> &amp; <code>stages/text</code>）</h3>
+      <div class="callout c-warn" style="margin-top:6px;">
+        <strong>顶层导入说明：</strong>原生 Windows 直接 <code>import nemo_curator</code> 在 <code>__init__.py</code> L37/L44 报缺 <code>cosmos_xenna</code> 且仅支持 Linux；本实测在不修改上游源码的前提下以 namespace 加载纯 Python CPU Stage，实证其核心过滤逻辑。
+      </div>
+      <div class="tbl-wrap" style="margin-bottom:14px;">
+        <table>
+          <thead><tr><th style="width:215px">上游 CPU Stage</th><th>实际输入样例</th><th>实测分数与边界结论</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><code>InterleavedImageToTextRatioFilterStage</code><br>(<code>0.01 ≤ ratio ≤ 0.5</code>)</td>
+              <td>① 英文正常交错（1图+14词）；② 图片灌水（3图+2词）；③ 中文无空格正常图文（1图+41汉字）</td>
+              <td><span class="badge b-good">Good</span> 英文正常（<code>0.0714</code>）保留，灌水（<code>1.5</code>）剔除。<br><span class="badge b-bad">中文误杀</span> 上游 <code>str(text).split()</code> 将 41 字中文计为 1 词，算出 <code>ratio=1.0 &gt; 0.5</code> 整篇误杀。</td>
+            </tr>
+            <tr>
+              <td><code>InterleavedBlurFilterStage</code><br>(<code>Laplacian var ≥ 100</code>)</td>
+              <td>① 清晰猫图 <code>cat.jpg</code>；② 半径 12 高斯模糊猫图；③ 损坏字节流；④ 纯红图 <code>red.png</code>；⑤ 极简色块图</td>
+              <td><span class="badge b-good">Good</span> 清晰猫图（<code>1837.95</code>）保留，模糊图（<code>4.57</code>）与损坏字节（<code>None</code>）剔除。<br><span class="badge b-bad">纯色图误杀</span> 清晰无模糊的 <code>red.png</code> 因梯度为 <code>0.0</code> 被当模糊图剔除。</td>
+            </tr>
+            <tr>
+              <td><code>ScoreFilter</code> + <code>NonAlphaNumericFilter</code> + <code>RepeatedLinesFilter</code></td>
+              <td>① 正常英文；② 纯符号垃圾；③ 6 行复读行；④ 高质量中文段落</td>
+              <td><span class="badge b-good">Good</span> 正常英文保留，符号噪声（<code>1.0</code>）与复读行（<code>0.2857</code>）剔除。<br><span class="badge b-bad">中文 100% 误杀</span> 上游硬编码英文正则 <code>[a-zA-Z0-9\n?!,.]</code>，高质量中文得分 <code>1.0</code> 全被丢弃。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>源码走读发现的 3 个真实能力边界（后续 Linux GPU 实跑重点验证）</h3>
+      <div class="grid-3">
+        <div class="callout c-bad" style="margin:0;">
+          <strong>1. 硬编码只读 <code>.jpg</code></strong><br>
+          <code>image_reader.py</code> L77–80 写死 <code>ext=["jpg"]</code> 并跳过 JSON 元数据；若将 <code>.png/.webp</code> 图表或文档截图打包进 tar 会被静默忽略。
+        </div>
+        <div class="callout c-warn" style="margin:0;">
+          <strong>2. 美学阈值 0.5 误杀业务图</strong><br>
+          <code>ImageAestheticFilterStage</code> 面向摄影审美，折线图、发票表单、纯白几何题极易低于 0.5 被整批误删。
+        </div>
+        <div class="callout c-brand" style="margin:0;">
+          <strong>3. 仅管素材不管问答事实</strong><br>
+          全链路仅判定图像是否适合入库，不校验图文逻辑一致性或问答对错，后训练必须叠加语义与答案复核层。
+        </div>
+      </div>
+
+      <div class="callout c-brand" style="margin-top:14px;margin-bottom:0;">
+        <strong>NVIDIA 配套新入口 · <code>NeMo Data Designer</code>（2026-09 · <a href="https://arxiv.org/html/2609.17699v1" target="_blank">技术报告</a> · <a href="https://github.com/NVIDIA-NeMo/DataDesigner" target="_blank">框架</a>）：</strong>
+        与 <code>NeMo Curator</code> 侧重“大规模过滤与去重”互补，Data Designer 已完成独立 conda 环境实测（见右侧「2026 离线合成与数据工厂」子标签页）。
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub 5: 2026 Offline Synthesis & Data Factory (5 Repos Tested) -->
+  <div id="sub-2026-offline" class="subpanel">
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>2026 离线合成、推理数据工厂与多模态标注实测（5 个新克隆仓 · 独立 conda 环境）</h2>
+          <div class="card-sub">全部在本地 CPU 实跑真实上游代码（零付费 API），逐仓留存输入样例、实际输出、Good Case 与上游代码级 Bad Case</div>
+        </div>
+        <span class="badge b-good">5 仓全通过 · 14 项真 Bug 复现</span>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:155px">项目 / Commit / 环境</th>
+              <th style="width:270px">实测模块与输入样例</th>
+              <th>Good Case（达预期）</th>
+              <th>Bad Case（上游源码实测缺陷）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>AgSynth</strong><br><code>926b6bf</code><br><span class="badge b-brand">df-agsynth</span></td>
+              <td>AST 安全沙箱绘图（正常代码 vs <code>import os</code> / 越界写文件）；24 点求解器 <code>[3,3,8,8]</code> vs <code>[1,1,1,1]</code>；ASCII 棋盘校验器（官方 Demo 5×5 棋盘）</td>
+              <td><span class="badge b-good">PASS</span> 拦截 <code>import os</code> 与越界写路径，合法脚本渲染 4,110 B PNG；24 点正确求出 <code>8/(3-(8/3))</code> 并判 <code>[1,1,1,1]</code> 无解。</td>
+              <td><span class="badge b-bad">BUG</span> <code>board_validator</code> 解析自身官方 Demo 棋盘失败：把坐标行 <code>1 2 3 4 5</code> 误当成棋盘首行，报 <code>row lengths inconsistent [4,5,5,5,5,5]</code>；数学校验器另有多处解析边界缺陷。</td>
+            </tr>
+            <tr>
+              <td><strong>NeMo-DataDesigner</strong><br><code>b802800</code><br><span class="badge b-brand">df-datadesigner</span></td>
+              <td>声明式预览管线（<code>topic/score/prompt/skip_when</code> 6 条）+ 静态未定义引用 <code>{{ nonexistent_col }}</code>；SQL/Python 校验器输入 <code>DECIMAL(10)</code> vs <code>decimal(10)</code></td>
+              <td><span class="badge b-good">PASS</span> 声明式列依赖与条件跳过正确生成 6 行预览；编译期即捕获未定义引用抛 <code>InvalidConfigError</code>；空 provider 报 <code>NoModelProvidersError</code>。</td>
+              <td><span class="badge b-bad">BUG</span> SQL 校验器大小写敏感：大写标准 <code>CREATE TABLE t (x DECIMAL(10))</code> 判 <strong>False</strong>，小写 <code>decimal(10)</code> 判 <strong>True</strong>；表达式布尔强转与 Python 校验器存在静默边界。</td>
+            </tr>
+            <tr>
+              <td><strong>MMFineReason</strong><br><code>d491659</code><br><span class="badge b-brand">df-mmfinereason</span></td>
+              <td>Stage 4 结构/复读/难度过滤（5 条含 <code>llava_cot</code> 豁免）；规则校验器测试 <code>5 vs -5</code>、<code>12 vs 1/2</code>、<code>Cat vs A</code>、<code>1 vs 100</code>；Stage 2 贪婪 JSON 正则；3000×1500 RGBA 图清洗</td>
+              <td><span class="badge b-good">PASS</span> Stage 4 准确保留合法推理与 <code>llava_cot</code> 豁免项，剔除 think 内答/复读/易题；图像清洗正确转 RGB 并缩放到 <code>2048×1024</code>。</td>
+              <td><span class="badge b-bad">3 项严重漏筛/假阳性</span> ① 规则校验将 <code>5/-5</code>、<code>12/(1/2)</code>、<code>Cat/A</code>、<code>1/100</code> 全判 <strong>Correct</strong>；② LLM 校验器 <code>KeyError</code> 被吞掉致从未调用模型；③ Stage 2 贪婪正则在 <code>&lt;think&gt;</code> 含花括号时放行 <code>non-answer question</code>！</td>
+            </tr>
+            <tr>
+              <td><strong>MMVistaReason</strong><br><code>ec3b946</code><br><span class="badge b-brand">df-mmvistareason</span></td>
+              <td>流式 Parquet 分片与断点续跑（10 行分 3 片）；Best-of-N ID 完整性校验；清洗 JSON 经 <code>normalize_reasoning_tags</code>；蒸馏句末带句号 <code>&lt;answer&gt;4&lt;/answer&gt;.</code> vs 验证正则</td>
+              <td><span class="badge b-good">PASS</span> 流式分片产出 <code>[4,3,3]</code> 且支持幂等续跑；BoN 校验精准检出缺失 ID <code>missing 1 ids, preview=['id1']</code>。</td>
+              <td><span class="badge b-bad">协议自相矛盾 Bug</span> ① 清洗阶段把裸 JSON 强包进 <code>&lt;think&gt;...&lt;/think&gt;</code> 致 JSON 解析全毁；② 蒸馏保留末尾句号但验证正则拒收带句号输出（<code>matches=False</code>），且末尾附注直接让 BoN 切分抛 <code>RuntimeError</code>。</td>
+            </tr>
+            <tr>
+              <td><strong>Molmo2</strong><br><code>f3cb108</code><br><span class="badge b-brand">df-molmo2</span></td>
+              <td>视频轨迹编解码往返（含遮挡帧）；<code>MMCollator</code> 图像截断保护；点坐标缩放 <code>[0.5, 1.5]</code>；计数正则（<code>How many seeds...</code> / <code>approximately?</code>）；上游 35 项 CPU pytest</td>
+              <td><span class="badge b-good">PASS</span> 轨迹编码 <code>&lt;tracks coords="1.0 1 138 427..."&gt;</code> 无损往返；截断图像准确抛 <code>ValueError</code>；<strong>上游 35/35 CPU 单测全绿</strong>。</td>
+              <td><span class="badge b-bad">3 项边界 Bug</span> ① 坐标缩放运算符优先级漏掉 y 轴 clamp，<code>[0.5, 1.5]</code> 变成 <code>[500, 1500]</code> 导致反向提取为空 <code>[]</code>；② 计数正则拼写误杀 <code>seeds</code>、放过句末 <code>approximately?</code>；③ 默认 <code>MMCollator</code> 空列表崩溃。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Companion Synthesis & Audit Reference inside Tab 2 -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>离线合成、解析与质检的同类前沿方案对照（针对上述实测缺口的工程补齐方向）</h2>
+        <div class="card-sub">针对上文 DataFlow / DataFlow-MM / Data-Juicer / NeMo 实测暴露的缺口，汇总可直接接入离线管线的合成、OCR 与审计做法</div>
+      </div>
+      <span class="badge b-info">离线环节补齐方案</span>
+    </div>
+    <div class="grid-3">
+      <div class="callout c-good" style="margin:0;">
+        <strong>图表与几何：可读性 + 逆向双校验</strong><br>
+        <code>ChartNet</code>（CVPR'26 · 150万–170万图表，SmolVLM-256M 微调对照）连同绘图代码一并剔除文字重叠/裁切/遮挡坏图；<code>AgSynth</code>（EMNLP'26 Findings · 18,910→10,477，人工复审通过率 96.8%）从程序求解逆向出题并校验隐含条件与答案泄漏，直接补齐图表/几何题的出题与出图质检。
+        <div class="lit-links">
+          <a href="https://openaccess.thecvf.com/content/CVPR2026/papers/Kondic_ChartNet_A_Million-Scale_High-Quality_Multimodal_Dataset_for_Robust_Chart_Understanding_CVPR_2026_paper.pdf" target="_blank">ChartNet CVPR</a>
+          <a href="https://huggingface.co/datasets/ibm-granite/ChartNet" target="_blank">IBM 数据卡</a>
+          <a href="https://aclanthology.org/2026.findings-emnlp.2073/" target="_blank">AgSynth EMNLP</a>
+        </div>
+      </div>
+      <div class="callout c-brand" style="margin:0;">
+        <strong>文档 OCR 与感知/推理分层拆解</strong><br>
+        <code>Qianfan-OCR</code>（2026-03）统一版面框并经 OTSL 转 HTML 表格，<code>Layout-as-Thought</code> 保留元素框与摘要；<code>HunyuanOCR-1.5</code>（2026-07/09）通过 Agentic Data Flow 定向渲染字体/版式/退化图补能力缺口；<code>From Seeing to Thinking</code>（2026-05）与 <code>Bad Seeing or Bad Thinking?</code>（ICML'26）拆开“视觉事实读出”与“逻辑计算”分别验收；<code>Evian</code>（2026-04 · 30万缺陷样本）按视觉描述/推断/事实三类审计回答（直击 DataFlow 逐字匹配与 WikiQARefiner 幻觉放行问题）。
+        <div class="lit-links">
+          <a href="https://arxiv.org/html/2603.13398v1" target="_blank">Qianfan-OCR</a>
+          <a href="https://arxiv.org/html/2607.04884v3" target="_blank">HunyuanOCR-1.5</a>
+          <a href="https://arxiv.org/html/2605.20177v1" target="_blank">Seeing2Thinking</a>
+          <a href="https://proceedings.mlr.press/v306/wang26ji.html" target="_blank">Bad Seeing ICML</a>
+          <a href="https://arxiv.org/html/2604.20544v1" target="_blank">Evian</a>
+        </div>
+      </div>
+      <div class="callout c-warn" style="margin:0;">
+        <strong>多图、视频、GUI 与音视频证据锚定</strong><br>
+        <code>Molmo2</code>（2026-01/04）保留视频口述转写与时空坐标（VideoPoint/VideoTrack）及 2–5 语义相近图构造多图 QA；<code>EVAThink</code>（2026-11 · 6.7K）用密/稀帧视图筛显式推理恢复样本；<code>GroundGUI</code>（2026-10 · 58.6万截图/63.3万指代）含无目标拒答；<code>VidUEU-Agent</code>（2026-11 · 8,268 视频→10万指令）按训练反馈迭代分布；<code>AF-Next / AV-Flamingo</code> 强化长音视频时间戳关联。
+        <div class="lit-links">
+          <a href="https://arxiv.org/html/2601.10611v4" target="_blank">Molmo2</a>
+          <a href="https://arxiv.org/html/2611.13907v1" target="_blank">EVAThink</a>
+          <a href="https://arxiv.org/html/2610.19100v1" target="_blank">GroundGUI</a>
+          <a href="https://arxiv.org/html/2611.04418v1" target="_blank">VidUEU-Agent</a>
+          <a href="https://huggingface.co/datasets/nvidia/AV-Skills" target="_blank">AV-Skills</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 3: DYNAMIC SELECTION & MIXING ==================== -->
+<section id="tab-dynamic" class="panel" role="tabpanel" aria-labelledby="nav-dynamic" tabindex="0">
+  <!-- DataFlex -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>DataFlex 训练期动态选样 / 在线配比 / 多模态加权实测（commit <code>9893aa8</code> · v1.1.0）</h2>
+        <div class="card-sub">使用仓库内置 <code>alpaca_en/zh_demo</code>、<code>c4_demo</code>、<code>wiki_demo</code>、<code>mmfinereason_sft_demo</code> 与本地 <code>SmolVLM-256M-Instruct</code></div>
+      </div>
+      <span class="badge b-good">4/4 原生模块实跑完成</span>
+    </div>
+
+    <div class="grid-2">
+      <!-- Exp 1 -->
+      <div>
+        <h3>① LossSelector vs DeltaLossSelector（真实梯度更新 10 步 · 12 条样本内容）</h3>
+        <div class="card-sub" style="margin-bottom:8px;">4 简单模板（<code>"Say yes. yes yes yes yes"</code>）+ 4 真实 <code>alpaca_en_demo</code> + 4 错标乱码噪声</div>
+        <div id="dflex-delta-bars"></div>
+        <div class="callout c-bad" style="margin-top:10px;">
+          <strong>实测结论：</strong>
+          <code>LossSelector(focus="high")</code> 选出 <strong>4/4 错标噪声</strong>（被脏数据完全劫持）；
+          <code>DeltaLossSelector</code> 正确把 4 条可学样本排在前 4（<code>delta 8.15~9.00</code>），早期窗口（<code>1/10</code>）精准命中 <strong>4/4 可学样本（Good）</strong>，但中后期 sigmoid 滑动窗口（<code>2/3</code>）向右滑离头部落入 <strong>2/4 噪声区（窗口边界 Bad）</strong>！
+        </div>
+      </div>
+
+      <!-- Exp 2 -->
+      <div>
+        <h3>② ODMMixer（4 域多臂老虎机在线动态配比 · 24 步）</h3>
+        <div class="card-sub" style="margin-bottom:6px;">官方 4 域：<code>wiki_demo</code>（维基百科长文）、<code>c4_demo</code>（网页文章）、<code>alpaca_en_demo</code>（英文指令）、<code>alpaca_zh_demo</code>（中文指令）</div>
+        <div style="display:flex;align-items:center;gap:10px;margin:8px 0 10px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:700;">切换场景：</span>
+          <div class="pills" id="odm-toggle" style="margin:0;">
+            <button class="pill active" data-mode="clean">正常 4 域平滑收敛 (Good)</button>
+            <button class="pill" data-mode="hijack">域 4 注入乱码 Loss=8.5 (Bad)</button>
+          </div>
+        </div>
+        <div id="odm-bars"></div>
+        <div id="odm-note" class="callout c-good" style="margin-top:10px;"></div>
+        <div class="callout c-brand" style="margin-top:8px;">
+          <strong>③ tsds_Selector 多样性抽样：</strong>池内放 <strong>5 条重复薄饼指令</strong>（5× <code>"Describe a process of making crepes."</code>）+ <strong>5 条不同主题</strong>（同义词改写 / 环保倡议 / 造新词 / AI 对比 / 三角形周长），抽出 <code>[6,9,8,7]</code> 覆盖 4/4 独立主题（Good）；但非零概率样本数小于 <code>num_samples</code> 时直接抛 <code>ValueError</code> 无回退（Bad）。
+        </div>
+      </div>
+    </div>
+
+    <h3>④ MultimodalDeltalossWeighter（仓库新合入多模态视觉依赖重加权 · 真实 <code>SmolVLM-256M</code> · 6 条对照）</h3>
+    <div class="card-sub" style="margin-bottom:10px;">核心公式：<code>delta = L(R|Q) − L(R|Q, I)</code>（加图后 Loss 降得越多，权重越高）</div>
+    <div class="thumb-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+      <div class="thumb-card">
+        <div class="thumb-img-box"><img src="../工程代码/DataFlex/data/figures/00000_0.jpg" alt="mmfinereason几何题"></div>
+        <div class="thumb-body">
+          <div class="thumb-title"><span><code>mmfinereason_0_geom</code></span><span class="badge b-good">δ=+0.112 · w=1.145</span></div>
+          <strong>Q:</strong> 青色矩形面积 90、灰色矩形+半圆周长 48，求绿色正方形面积 → <strong>A:</strong> 65.15<br>
+          <code>L(Q,I)=2.90</code> &lt; <code>L(Q)=3.01</code>，获上权。
+        </div>
+      </div>
+      <div class="thumb-card">
+        <div class="thumb-img-box"><img src="../工程代码/DataFlex/data/figures/00001_0.jpg" alt="mmfinereason科学题"></div>
+        <div class="thumb-body">
+          <div class="thumb-title"><span><code>mmfinereason_1_science</code></span><span class="badge b-good">δ=+0.350 · w=1.145</span></div>
+          <strong>Q:</strong> 放大镜/棒棒糖/保险杠共同属性？（A.hard B.bouncy C.stretchy）→ <strong>A:</strong> A<br>
+          <code>L(Q,I)=2.29</code> &lt; <code>L(Q)=2.64</code>，获上权。
+        </div>
+      </div>
+      <div class="thumb-card">
+        <div class="thumb-img-box"><img src="DataFlow/图文结果/images/red.png" alt="纯红图"></div>
+        <div class="thumb-body">
+          <div class="thumb-title"><span><code>visual_color_match</code> vs <code>text_only</code></span><span class="badge b-warn">均顶到 1.145 饱和</span></div>
+          ① <strong>红图问颜色→red</strong>（<code>δ=+0.373</code>）；② <strong>红图配“法国首都→Paris”</strong>（<code>δ=+0.177</code>）。因极端负值拉宽区间，<code>linupper</code> 将两者均压平到天花板 1.145！
+        </div>
+      </div>
+      <div class="thumb-card">
+        <div class="thumb-img-box" style="background:#2563eb;color:#fff;font-weight:700;font-size:14px;">纯蓝图 · 错标 “red” / 全 -100</div>
+        <div class="thumb-body">
+          <div class="thumb-title"><span><code>mismatched_noise</code> &amp; <code>all_masked</code></span><span class="badge b-good">δ=-2.611 · w=0.421</span></div>
+          ① 蓝图问颜色却错标 <code>red</code>：<code>L(Q,I)=11.67</code> &gt; <code>L(Q)=9.06</code>，权重自动砍到 <strong>0.42</strong>；② <code>labels</code> 全 <code>-100</code> 回退 1.0，全池皆 NaN 批抛 <code>RuntimeError</code> 崩溃。
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:18px;">④ 补充边界实测：5D 图像哈希碰撞 / StaticReorder / Lego 编排 / DoReMi</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:195px">组件</th><th>实际输入与实验设计</th><th>实测输出与发现（Good / Bad）</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>MultimodalDeltalossWeighter</code><br>(<code>get_weighted_loss</code> + <code>clip_quantile=0.15</code>)</td>
+            <td>真实 <code>SmolVLM-256M</code>：构造同问句+同答 <code>"red"</code> 但不同图的 2 条样本（<code>red.png→red</code> vs <code>blue.png→red</code>）+ 2 条对照样本</td>
+            <td><span class="badge b-good">Good</span> 非碰撞正样本（<code>1.1877</code>）获错配样本（<code>0.4369</code>）的 <strong>2.72 倍</strong>权重。<br><span class="badge b-bad">5D pixel_values 哈希碰撞 Bug (L35)</span> SmolVLM 输出 5D <code>[1,17,3,512,512]</code>，上游仅判断 <code>pv.dim()==4</code> 跳过图像哈希，导致两条同文不同图样本碰撞为同一 key <code>6f1df462...</code>，<code>_weight_map</code> 仅存 3/4 项，正样本拿到错配权重 <strong>0.4369</strong>！</td>
+          </tr>
+          <tr>
+            <td><code>StaticReorder</code></td>
+            <td>分值 <code>[0.9, 0.1, 0.5, 0.3, 0.7]</code> 升序与窗宽 2 打散；非法 <code>apply_at="invalid_mode"</code>；含 <code>NaN</code> 分数</td>
+            <td><span class="badge b-good">Good</span> 精确输出 <code>[1,3,2,4,0]</code> 升序课程与 <code>ValueError</code> 校验。<br><span class="badge b-warn">NaN 静默错位</span> 含 <code>NaN</code> 未报错，静默排至末尾破坏单调性。</td>
+          </tr>
+          <tr>
+            <td><code>SchedulePipeline</code><br>(<code>train/lego/pipeline.py</code>)</td>
+            <td>① 乱序传入 <code>[ReorderStage, SelectStage]</code>；② 组合 <code>MultimodalDeltalossWeighter</code> 与自定义 per-sample weighter</td>
+            <td><span class="badge b-good">Good</span> ① 自动重排为规范拓扑 <code>selector → reorder</code>。<br><span class="badge b-bad">上游源码 Bug (L39)</span> ② <code>_provides_sample_weights()</code> 访问基类不存在的 <code>Weighter.get_sample_weights</code> 直接抛 <code>AttributeError</code>！</td>
+          </tr>
+          <tr>
+            <td><code>DoremiMixer</code></td>
+            <td>可训练主模型 + 冻结参考模型：<code>easy_domain</code> vs <code>hard_excess_domain</code>（excess loss λ=13.75）</td>
+            <td><span class="badge b-good">Good</span> 高 excess loss 域内部权重 α 从 <code>0.5</code> 抬升至 <strong>0.9995</strong>。<br><span class="badge b-warn">接口陷阱</span> <code>mix()</code> 恒返回均匀分布 <code>[0.5, 0.5]</code>（必须另调 <code>get_current_doremi_weights()</code>）；缺 <code>batch/domain_ids</code> 抛 <code>ValueError</code>。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- DCVLM -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>DataComp-VLM (DCVLM) 在线过滤、多源配比/Reshuffle 与评测筛选实测（commit <code>aee5f0a</code>）</h2>
+        <div class="card-sub">本地调用上游原生 <code>filters.py</code> 与 <code>mix.py</code>；完整 6.25B–200B 预训练超本机 6GB 显存，此处聚焦核心机制验证</div>
+      </div>
+      <span class="badge b-info">3 大核心机制实跑完成</span>
+    </div>
+
+    <div class="grid-2">
+      <!-- Exp 1 -->
+      <div>
+        <h3>① 上游原生 <code>online_filter</code>（9 条样本实际 JSON 输入与判定）</h3>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>样本 ID &amp; 实际载荷摘要</th><th>结果</th><th>判定与源码位置</th></tr></thead>
+            <tbody>
+              <tr><td><code>good_clean_en</code>：<code>{"clip":0.34, "len":64, "tox":0.05, "lang":"en"}</code></td><td>保留</td><td><span class="badge b-good">Good</span> 达标放行</td></tr>
+              <tr><td><code>good_drop_low_clip</code> / <code>toxic_en</code>：<code>clip=0.12</code> 或 <code>tox=0.88, lang="en"</code></td><td>剔除</td><td><span class="badge b-good">Good</span> 精准拦下</td></tr>
+              <tr><td><code>good_conditional_skip_zh</code>：<code>{"clip":0.35, "tox":0.88, "lang":"zh"}</code></td><td>保留</td><td><span class="badge b-good">Good</span> 按语种跳过英文毒规则</td></tr>
+              <tr><td><code>bad_missing_clip_key_passes</code>：<code>{"length_tokens": 64}</code>（缺 CLIP/毒分）</td><td>保留</td><td><span class="badge b-bad">漏筛</span> <code>L181 continue</code></td></tr>
+              <tr><td><code>bad_none_score_passes</code>：<code>{"clip_score": null, "toxicity": null, "lang":"en"}</code></td><td>保留</td><td><span class="badge b-bad">漏筛</span> <code>L39 return True</code></td></tr>
+              <tr><td><code>bad_metadata_overrides_filters</code>：<code>filters:{clip:0.05}</code> + <code>metadata:{clip:0.90}</code></td><td>保留</td><td><span class="badge b-bad">覆盖漏筛</span> <code>L154 update</code></td></tr>
+              <tr><td><code>bad_typo_comparator_silent_pass</code>：<code>clip=0.12</code> 配错误符号 <code>"sign":"=&gt;"</code></td><td>保留</td><td><span class="badge b-bad">静默失效</span> <code>L222 continue</code></td></tr>
+              <tr><td><code>bad_corrupt_json_drops_good</code>：<code>filters.json = "{corrupt_json"</code></td><td>剔除</td><td><span class="badge b-bad">误杀</span> 解码为空 dict</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Exp 2 -->
+      <div>
+        <h3>② Meta-JSON 多源配比、Epoch 爆炸与 Dump vs Reshuffle</h3>
+        <div class="card-sub" style="margin-bottom:6px;">
+          4 类公开池样例：<code>image_caption</code>（20 条电影海报/婚礼/歌单描述）、<code>visual_instruction</code>（4 条 <code>mmfinereason</code> 推理）、<code>interleaved_doc</code>（12 条床/公交/雨伞图文）、<code>text_only</code>（20 条维基文本）
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;margin:6px 0 10px;flex-wrap:wrap;">
+          <span style="font-size:12.5px;font-weight:700;">配方：</span>
+          <div class="pills" id="dcvlm-recipe-toggle" style="margin:0;">
+            <button class="pill active" data-recipe="instruction_heavy">Instruction-heavy (20/50/15/15)</button>
+            <button class="pill" data-recipe="caption_heavy">Caption-heavy (70/10/10/10)</button>
+            <button class="pill" data-recipe="balanced">Balanced (25/25/25/25)</button>
+          </div>
+        </div>
+        <div id="dcvlm-recipe-bars"></div>
+        <div id="dcvlm-recipe-note" class="callout c-bad" style="margin-top:8px;"></div>
+        <div class="mini-stat">
+          <div class="stat-chip"><code>longest=False</code> 提前截断<strong style="color:var(--bad)">只吐 12/56（丢 78.6%）</strong></div>
+          <div class="stat-chip">Dump → Reshuffle 最大偏科 TV<strong style="color:var(--good)">0.70 → 0.18</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:8px;">
+      <div>
+        <h3>③A Stability-Monotonicity 评测任务筛选（重要概念纠偏）</h3>
+        <div class="card-sub" style="margin-bottom:8px;">论文中它<strong>筛选的是下游评测题库</strong>，而非原始训练图文样本</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>候选评测基准</th><th class="num">种子 Std</th><th class="num">单调 ρ</th><th class="num">规模增益</th><th>判定</th></tr></thead>
+            <tbody>
+              <tr><td><code>DocVQA_stable_monotonic</code></td><td class="num">0.28%</td><td class="num">1.00</td><td class="num">+25.2%</td><td><span class="badge b-good">保留</span></td></tr>
+              <tr><td><code>MMStar_stable_monotonic</code></td><td class="num">0.28%</td><td class="num">1.00</td><td class="num">+21.07%</td><td><span class="badge b-good">保留</span></td></tr>
+              <tr><td><code>NoisyTinyBench</code></td><td class="num" style="color:var(--bad);font-weight:700">7.93%</td><td class="num">1.00</td><td class="num">+14.43%</td><td><span class="badge b-bad">剔除·高方差</span></td></tr>
+              <tr><td><code>BrokenBench</code></td><td class="num">0.25%</td><td class="num" style="color:var(--bad);font-weight:700">-0.80</td><td class="num">-1.60%</td><td><span class="badge b-bad">剔除·非单调</span></td></tr>
+              <tr><td><code>SaturatedBench</code></td><td class="num">0.12%</td><td class="num">0.80</td><td class="num" style="color:var(--bad);font-weight:700">+0.27%</td><td><span class="badge b-bad">剔除·已饱和</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3>③B 微型“激进过滤 vs 配比”多任务验证 Loss 对照（60 步）</h3>
+        <div class="card-sub" style="margin-bottom:8px;">玩具模型机制演示（验证 Loss 越低越好），直观印证单维猛洗伤泛化</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>配方（Cap / Ins / Txt）</th><th class="num">Caption</th><th class="num">Instruction</th><th class="num">Text</th><th class="num">宏平均</th></tr></thead>
+            <tbody>
+              <tr><td>激进过滤只留 Caption (<code>100/0/0</code>)</td><td class="num">4.3007</td><td class="num" style="color:var(--bad)">5.4585</td><td class="num" style="color:var(--bad)">5.1963</td><td class="num" style="color:var(--bad);font-weight:700">4.9852</td></tr>
+              <tr><td>Caption-heavy (<code>75/15/10</code>)</td><td class="num">2.7643</td><td class="num">1.9532</td><td class="num">2.4789</td><td class="num">2.3988</td></tr>
+              <tr><td><strong>Instruction-balanced (<code>25/50/25</code>)</strong></td><td class="num" style="color:var(--good)">2.5270</td><td class="num" style="color:var(--good)">1.5750</td><td class="num" style="color:var(--good)">2.1342</td><td class="num" style="color:var(--good);font-weight:700">2.0788</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="lit-note">
+          <strong>DCVLM 论文 v3 主干对照（8B 模型 / 200B token / 33 核心评测）：</strong>
+          <code>DCVLM-Baseline</code> 得 <strong>63.6%</strong>（比 FineVision 高 5.4 个百分点）；在已预筛池上额外质量过滤多为微弱收益，§4.3 另检验预训练配方差异在下游 SFT 后是否保留。
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:18px;">④ 补充边界实测：MinHash 去污染 / 交错格式化 / <code>nested=True</code> 过滤 / 大张量分位数（<code>df-dcvlm</code>）</h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:205px">上游模块</th><th>实际输入样例</th><th>实测输出与边界结论</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>batch_compute_minhashes</code><br>(<code>n=8, num_perm=128</code>)</td>
+            <td>① 18 词英文基准原题精确拷贝；② 15 词无关英文；③ 5 词短 VQA <code>"What color is the cat?"</code> 原题拷贝；④ 32 字中文无空格原题拷贝</td>
+            <td><span class="badge b-good">Good</span> 18 词泄露题 <code>encoded_mask=1, Jaccard=1.0</code> 精准检出，无关英文 <code>0.0</code> 放行。<br><span class="badge b-bad">短题与中文 100% 漏筛</span> 5 词短英文与 32 字中文（切词仅 1 token）<code>encoded_mask</code> 均为 <strong>0</strong>，直接跳过 MinHash 检测！</td>
+          </tr>
+          <tr>
+            <td><code>txt2conversations</code> &amp; <code>format_mmdoc_ic</code></td>
+            <td>① <code>EOL_SEPARATOR</code> 4 轮英文 vs 普通换行+中文冒号 <code>用户：...</code>；② 键按 tar 字典序 <code>['0.jpg','1.txt','10.txt','2.txt']</code></td>
+            <td><span class="badge b-good">Good</span> 标准分隔符正确解析 4 轮对话；数字序输入正常。<br><span class="badge b-bad">交错乱序 Bug (L36)</span> <code>format_mmdoc_ic</code> 未按数字键排序，致输出中 <code>Step 10</code> 排在 <code>Step 2</code> 之前；中文冒号文本整段被塞进 <code>from</code>。</td>
+          </tr>
+          <tr>
+            <td><code>online_filter(nested=True)</code></td>
+            <td><code>chart_qa</code> 阈值 <code>clip≥0.25</code>：<code>s1(0.31)</code>、<code>s2(0.10)</code>、缺失 <code>__ds_name__</code> 的 <code>s3(0.01)</code>、拼错名的 <code>s4("chartqa", 0.01)</code></td>
+            <td><span class="badge b-good">Good</span> <code>s1→True</code>，<code>s2→False</code>。<br><span class="badge b-bad">静默绕过过滤</span> 缺失或拼错 <code>__ds_name__</code> 时极差样本（<code>0.01</code>）均静默返回 <strong>True</strong> 放行。</td>
+          </tr>
+          <tr>
+            <td><code>torch_quantile</code></td>
+            <td>10 元素干净张量 vs 尾元素注入 1 个 <code>NaN</code></td>
+            <td><span class="badge b-good">Good</span> 干净张量与原生 <code>torch.quantile</code> 完全一致（<code>p50=0.55, p90=0.91</code>）。<br><span class="badge b-bad">NaN 毒化</span> 混入 1 个 <code>NaN</code> 后 <code>p50</code> 偏移为 <code>0.55</code>（真实有效中位数 <code>0.50</code>），<code>p90</code> 直接变 <strong>NaN</strong>。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 2026 Dynamic Selection, Curriculum & RL Distillation (4 Repos Tested) -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>2026 训练期选样、课程调度与 RL 奖励核验实测（4 个新克隆仓 · 独立 conda 环境）</h2>
+        <div class="card-sub">本地 CPU 实跑 <code>OnceSelect</code> / <code>MIFS</code> / <code>VLM-CapCurriculum</code> / <code>M3OPD-Reasoner</code> 核心选样、课程拼装与奖励脚本</div>
+      </div>
+      <span class="badge b-good">4 仓全通过 · 11 项真 Bug 复现</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:155px">项目 / Commit / 环境</th>
+            <th style="width:265px">实测模块与输入样例</th>
+            <th>Good Case（达预期）</th>
+            <th>Bad Case（上游源码实测缺陷）</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>OnceSelect</strong><br><code>429a7d8</code><br><span class="badge b-brand">df-onceselect</span></td>
+            <td>120 样本 / 4 簇 / 32 维全流程（merge→train→score→PSD 核特征值）；k-DPP 配额分配 <code>counts=[10,10,10,10], target=2</code>；<code>python -m onceselect...</code></td>
+            <td><span class="badge b-good">PASS</span> Stages 2–4 端到端退出码 0；核矩阵最小特征值 <code>+0.00057</code> 严格半正定；<code>target=20</code> 均分 <code>[5,5,5,5]</code>。</td>
+            <td><span class="badge b-bad">死循环 + 依赖缺失</span> ① <code>select_gated</code> 在 <code>target &lt; 簇数</code> 时 <code>allocate_quotas</code> <strong>陷入死循环</strong>（2s 超时实证）；② <code>requirements.txt</code> 漏写 <code>dppy</code> 致 k-DPP 崩溃；③ 裸导入 <code>fusion_common</code> 致模块运行报错。</td>
+          </tr>
+          <tr>
+            <td><strong>MIFS</strong><br><code>8043b94</code><br><span class="badge b-brand">df-mifs</span></td>
+            <td>多约束加权代码校验器（<code>len≥10</code> 权重 1 + 含 <code>'chart'</code> 权重 2）；空 <code>code_checker</code> / <code>[None,None]</code> / 仅配 <code>llm_checker</code> 输入完全错误垃圾回答</td>
+            <td><span class="badge b-good">PASS</span>（补丁隔离 SIGALRM 后）全满足得 <code>1.0</code>、部分满足得 <code>0.6667</code>，单条规则崩溃不影响其余规则计分（<code>0.6667</code>）。</td>
+            <td><span class="badge b-bad">Windows 静默归零 + 白给满分</span> ① Windows 缺 <code>signal.SIGALRM</code> 致原生校验对完全正确答案静默返回 <strong>0.0</strong>；② 空规则/<code>None</code> 规则/未接线 <code>llm_checker</code> 对胡言乱语全给 <strong>1.0 满分</strong>；③ 旧接口 <code>compute_verifier_score</code> 传入 <code>None</code> 崩溃。</td>
+          </tr>
+          <tr>
+            <td><strong>VLM-CapCurriculum</strong><br><code>8d68860</code><br><span class="badge b-brand">df-vlmcap</span></td>
+            <td>反事实过滤（图答错且描述答对才留）+ SHA256 划分；选项抽取（<code>"Answer: Based on the image, C"</code>）；三阶段课程合并 <code>[perception, textual, visual_reason]</code></td>
+            <td><span class="badge b-good">PASS</span> 精准筛出真正需要视觉感知的 <code>ex_keep</code>，剔除空图与纯图已答对题；SHA256 划分 100% 确定性可复现。</td>
+            <td><span class="badge b-bad">课程倒序 + 抽取误判</span> ① 课程合并脚本输出顺序竟完全<strong>倒序</strong>为 <code>[visual_reason, textual, perception]</code>！② 选项抽取正则将 <code>"Answer: Based on..."</code> 误抽为 <strong>B</strong>（取了 Based 首字母）、<code>"Cannot..."</code> 误抽为 <strong>C</strong>；③ 无 <code>```json</code> 围栏的合法 JSON 直接报错。</td>
+          </tr>
+          <tr>
+            <td><strong>M3OPD-Reasoner</strong><br><code>2611.23034</code><br><span class="badge b-brand">df-m3opd</span></td>
+            <td>多任务 RL 奖励函数（grounding / math / multi-choice）：<code>5 m vs 5 s</code>、<code>10 N vs 10 J</code>、<code>Cat vs CAT</code>、<code>T, A, C vs CAT</code>、<code>a, b vs A, B</code>；上游 59 项 pytest</td>
+            <td><span class="badge b-good">PASS</span> grounding 精确匹配得 <code>1.0</code>、刷框惩罚降至 <code>0.55</code>；百分数数学等价得 <code>1.0</code>；上游单测 56/59 通过。</td>
+            <td><span class="badge b-bad">物理单位假阳性 + 多选误判</span> ① 单字母单位被直接剥离，<code>5 m == 5 s</code> 与 <code>10 N == 10 J</code> 全判 <strong>1.0 满分</strong>！② <code>score_mc</code> 将正确单词 <code>Cat vs CAT</code> 判 <code>0.0</code>、乱序字母 <code>T, A, C vs CAT</code> 判 <code>1.0</code>、小写多选 <code>a, b vs A, B</code> 判 <code>0.0</code>；③ Windows spawn 致 3 项符号数学测试 <code>WinError 6</code>。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Dynamic Selection, Difficulty & Mixing Comparison -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>训练期选样、困难度调度与配比同类方案横向对照（衔接 DataFlex &amp; DCVLM）</h2>
+        <div class="card-sub">聚焦“选谁训、按什么比例训、何时淘汰已学会样本”的代表性工作、关键收益与开源资产入口</div>
+      </div>
+      <span class="badge b-info">训练收益与选样策略</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:165px">研究 / 年月</th>
+            <th style="width:125px">定位方向</th>
+            <th>选样 / 配比 / 奖励策略</th>
+            <th>作者报告结果与公开入口</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>OnceSelect</strong><br><span style="font-size:11.5px;color:var(--muted)">2026-05 / 10 v3</span></td>
+            <td><span class="badge b-good">轻量聚类选样</span></td>
+            <td>冻结图文向量聚类生成伪标签训练轻量选样器，从低置信候选中保留多样性；一次选中子集可跨基座迁移。</td>
+            <td>LLaVA-625K 仅用 <strong>15%</strong> 达全量 9 项聚合分 <strong>99.2%</strong>（迁移 Qwen3-VL / InternVL3）；<a href="https://arxiv.org/html/2605.26761v3" target="_blank">论文 v3</a> · <a href="https://github.com/DMK041218/OnceSelect" target="_blank">选样代码</a></td>
+          </tr>
+          <tr>
+            <td><strong>PRISM</strong><br><span style="font-size:11.5px;color:var(--muted)">EMNLP 2026 主会</span></td>
+            <td><span class="badge b-brand">低冗余子集选样</span></td>
+            <td>利用冻结视觉表征估计视觉冗余，按子集预算降冗余挑选并同时计入选样+训练耗时（与同名规则合成工作独立）。</td>
+            <td>LLaVA-665K 选 <strong>30% 视觉</strong> + 全量文本（总约 38% 语料）；<a href="https://aclanthology.org/2026.emnlp-main.633/" target="_blank">EMNLP 论文</a> · <a href="https://arxiv.org/html/2608.05249v2" target="_blank">同名合成论文</a></td>
+          </tr>
+          <tr>
+            <td><strong>CVS</strong><br><span style="font-size:11.5px;color:var(--muted)">2026-03</span></td>
+            <td><span class="badge b-brand">无训练评审选样</span></td>
+            <td>冻结 VLM 比较“有题 vs 无题”时对图与答案的有效性一致性，筛一致样本并优先挑有信息量难样本。</td>
+            <td>在 Vision-Flan / Cauldron 胜过随机、CLIP-Score 与 COINCIDE；依赖评审校准；<a href="https://arxiv.org/html/2603.09715" target="_blank">论文 §2–4</a></td>
+          </tr>
+          <tr>
+            <td><strong>SkillRater &amp; MaD-Mix</strong><br><span style="font-size:11.5px;color:var(--muted)">2026-02</span></td>
+            <td><span class="badge b-info">分能力阈值 + 域配比</span></td>
+            <td>SkillRater 分视觉理解/OCR/STEM 学评分器并逐步收紧保留阈值；MaD-Mix 用多模态表示对齐估计域配比（含缺模态处理）。</td>
+            <td>能力维度保留 + 域级配比双参考；<a href="https://arxiv.org/html/2602.11615v1" target="_blank">SkillRater</a> · <a href="https://arxiv.org/html/2602.07790v1" target="_blank">MaD-Mix</a></td>
+          </tr>
+          <tr>
+            <td><strong>MMFineReason</strong><br><span style="font-size:11.5px;color:var(--muted)">上海 AI Lab · 2026-01</span></td>
+            <td><span class="badge b-warn">SFT 试答难样本</span></td>
+            <td>180 万视觉推理清洗→Qwen3-VL-235B 生成轨迹；用 Qwen3-VL-4B 四次试答结果分难度并只留四次全错样本做 SFT。</td>
+            <td>180 万→<strong>12.3 万</strong>四错 SFT 子集接近全量成绩；<a href="https://arxiv.org/html/2601.21821v1" target="_blank">论文</a> · <a href="https://huggingface.co/collections/OpenDataArena/mmfinereason" target="_blank">数据与模型</a></td>
+          </tr>
+          <tr>
+            <td><strong>MMVistaReason</strong><br><span style="font-size:11.5px;color:var(--muted)">浙大/蚂蚁 · 2026-10 v2</span></td>
+            <td><span class="badge b-warn">SFT + RL 阶段分离</span></td>
+            <td>多级去重+可回答性清洗；级联教师构造 52.8 万 SFT 轨迹，再按目标模型规模和试答通过率筛 6.3 万可学 RL 边界题。</td>
+            <td>清洗提示词/脚本全公开；<a href="https://arxiv.org/html/2610.01352v2" target="_blank">论文 v2</a> · <a href="https://github.com/JackieForest/MMVistaReason" target="_blank">工程和数据</a></td>
+          </tr>
+          <tr>
+            <td><strong>MIFS &amp; VICO</strong><br><span style="font-size:11.5px;color:var(--muted)">2026-09 / 2026-10</span></td>
+            <td><span class="badge b-info">RL 约束/动态难度</span></td>
+            <td><code>MIFS</code> 用代码校验 9 万条可组合约束样本并按 RL 可学习性选样；<code>VICO</code> 编辑场景图/源表重渲染，随当前通过率调难度。</td>
+            <td>持续向同一类题注入可学难度梯度；<a href="https://arxiv.org/html/2609.16059v1" target="_blank">MIFS</a> · <a href="https://github.com/zeng-yirong/MIFS" target="_blank">代码</a> · <a href="https://arxiv.org/html/2610.10782v1" target="_blank">VICO</a></td>
+          </tr>
+          <tr>
+            <td><strong>M3OPD-Reasoner</strong><br><span style="font-size:11.5px;color:var(--muted)">2026-11</span></td>
+            <td><span class="badge b-good">混合 vs 域蒸馏</span></td>
+            <td>135 万 SFT + 19.3 万可核验 RL，在 21 基准去污染后同 Qwen3.5-9B 基座公平比较混合训练与域教师蒸馏。</td>
+            <td>聚合分：直接混合 RL <strong>74.4</strong> → 域蒸馏 <strong>75.2</strong> → 蒸馏后混合 RL <strong>75.9</strong>；<a href="https://arxiv.org/html/2611.23034v1" target="_blank">论文</a> · <a href="https://github.com/ngquangtrung57/M3OPD-Reasoner" target="_blank">仓库</a></td>
+          </tr>
+          <tr>
+            <td><strong>20/20 VLMs</strong><br><span style="font-size:11.5px;color:var(--muted)">DatologyAI · 2026-05 v2</span></td>
+            <td><span class="badge b-good">单图综合配方增益</span></td>
+            <td>在 MAmmoTH-VL 单图原池上组合去污染、任务定向合成与配比调整，固定架构与算量做预训练严格对照。</td>
+            <td>2B 模型在 20 项评测平均提高 <strong>+11.7 个百分点</strong>（综合组合收益）；<a href="https://arxiv.org/html/2605.11405v2" target="_blank">论文</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid-2" style="margin-top:12px;">
+      <div class="callout c-warn" style="margin:0;">
+        <strong>跨论文对比条件 1 · 候选池预清洗程度不同：</strong>
+        <code>DataComp-VLM</code> 从已预筛池出发，故额外质量过滤边际收益微小；<code>DatologyAI 20/20</code> 从未经充分筛选的 MAmmoTH-VL 单图池出发，叠加去污染+合成+配比获得 +11.7pp。比较不同方法必须标注候选池底座。
+      </div>
+      <div class="callout c-brand" style="margin:0;">
+        <strong>跨论文对比条件 2 · SFT vs RL 难度口径不同：</strong>
+        SFT 阶段（<code>MMFineReason</code>）因有高质量教师轨迹可学，<strong>挑四次全错样本</strong>；RL 阶段（<code>MMVistaReason</code> / <code>WeMM-Video</code>）依赖自身探索，<strong>按目标模型试答通过率挑边界可学题</strong>并剔除已稳定解出的样本。
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 4: BENCHMARKS & DATA AUDIT ==================== -->
+<section id="tab-bench" class="panel" role="tabpanel" aria-labelledby="nav-bench" tabindex="0">
+  <!-- CoSyn -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>CoSyn-400K 公开样本离线复核</h2>
+        <div class="card-sub">取自 Ai2 发布的 <code>chart/train</code> 第 1 行（<code>HTMLChartPipeline_line_3-359</code>）及随附 16 行渲染底表，用本地脚本重算 5 道数值题。Ai2 在 <a href="https://github.com/allenai/pixmo-docs">pixmo-docs</a> 公开了生成代码。<a href="CoSyn/README.md">样本来源与复算方法</a></div>
+      </div>
+      <span class="badge b-bad">5 题核出 2 题算错 + 1 题多解漏标</span>
+    </div>
+    <div class="grid-2" style="align-items:start;">
+      <div class="thumb-card">
+        <div class="thumb-img-box" style="height:260px;background:#fff;"><img src="CoSyn/chart.png" alt="CoSyn 折线图原图"></div>
+        <div class="thumb-body">
+          <div class="thumb-title"><span>点击可放大查看原图刻度</span><span class="badge b-warn">无数据点数值标注</span></div>
+          纵轴每 5,000 人一个刻度且各点未标数字——即便答案算对，仅凭这张图也无法精准估读到小数点后两位！
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>原题与中文释义（取自 <code>source.json</code> 5 道数值题）</th><th>官方发布标签</th><th>底表重算结果</th><th>判定</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Q1:</strong> <em>Which year had the highest attendance for New York Fashion Week, and what was the attendance number?</em><br>（纽约最高客流年份与数值）</td><td>2020，45,000</td><td>底表最大值 45,000（2020）</td><td><span class="badge b-good">正确</span></td></tr>
+            <tr><td><strong>Q4:</strong> <em>What is the total attendance of all four fashion weeks in 2010?</em><br>（2010 年四地客流总计）</td><td>104,500</td><td>35k+31k+18k+20.5k = 104,500</td><td><span class="badge b-good">正确</span></td></tr>
+            <tr><td><strong>Q6:</strong> <em>Calculate the average attendance of New York Fashion Week over the entire period?</em><br>（纽约 16 年平均客流）</td><td><code>31,343.75</code></td><td><code>555,000 ÷ 16 = 34,687.50</code></td><td><span class="badge b-bad">算错</span></td></tr>
+            <tr><td><strong>Q3:</strong> <em>Compare the trendlines of Milan and London... Which one has shown a higher rate of increase?</em><br>（伦敦 vs 米兰相对增幅谁高）</td><td><code>Milan Fashion Week</code></td><td>伦敦 73.33% &gt; 米兰 55.56%</td><td><span class="badge b-bad">写反</span></td></tr>
+            <tr><td><strong>Q2:</strong> <em>Between which consecutive years did London Fashion Week see the highest increase?</em><br>（伦敦相邻两年最大增量时段）</td><td><code>2014-2015</code></td><td>最大 +1,000，共 <strong>7 段并列</strong></td><td><span class="badge b-warn">单解漏标</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:14px;">
+      <div class="callout c-bad" style="margin:0;">
+        <strong>补充实测 ① · 单一字符串评分假阴性陷阱（<code>supp_result.json</code>）：</strong><br>
+        Q2 存在 7 个增幅完全并列为 <code>+1,000</code> 的合法区间（<code>2005-2006</code> 及 <code>2014-2015</code> 至 <code>2019-2020</code>）。若奖励模型仅认官方单一标签 <code>2014-2015</code>，其余 6 个完全正确的区间将被误判为错（<strong>假阴性率 85.7%</strong>），采用并列集合匹配后召回率恢复至 <strong>100%</strong>。
+      </div>
+      <div class="callout c-warn" style="margin:0;">
+        <strong>补充实测 ② · 本地 <code>SmolVLM-256M</code> 纯看图 vs 底表真值：</strong><br>
+        直接把公开 <code>chart.png</code> 喂给本地 SmolVLM：① 问纽约峰值（真值 <code>2020, 45,000</code>），模型读对年份但错读数值为 <code>57,000</code>；② 问 16 年精确均值（真值 <code>34,687.50</code>），纯视觉猜测 <code>31,000</code>（偏差 -10.6%）。实证说明<strong>无数据标注折线图无法仅凭视觉提供精密均值监督</strong>。
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Prep-Bench -->
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>Prep-Bench（清华 · 表格清洗基准 <code>993a313</code>）</h2>
+          <div class="card-sub">306 任务 / 829 张表校验 0 错；实跑 <code>case_001</code> 汽车销售月度汇总工作流</div>
+        </div>
+        <span class="badge b-good">逐格验收精准抓错</span>
+      </div>
+      <div class="callout c-brand" style="margin-top:0;">
+        <strong>输入样例（<code>input_01.csv</code> 第 1 组 2018-01 A店）：</strong>
+        <code>When Sold Year=2018, Month=1, Dealership=A, Red=451, Silver=325, Black=377, Blue=396</code> → 需求：构造 <code>DD/MM/YYYY</code> 并求四色车总销量。
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>场景</th><th>实际输出 CSV 第 1 行（2018-01 A 店）</th><th>官方评测器输出</th></tr></thead>
+          <tbody>
+            <tr><td>正常汇总（4 色全计入）</td><td><code>1549,01/01/2018,A,451,325,377,396</code></td><td><span class="badge b-good">PASS（48行全对）</span></td></tr>
+            <tr><td>故意漏算蓝车（保留 48 行与列名）</td><td><code><span style="color:var(--bad);font-weight:700">1153</span>,01/01/2018,A,451,325,377,396</code>（少 396）</td><td><span class="badge b-bad">VALUE_MISMATCH</span></td></tr>
+            <tr><td>Windows 运行 <code>prepare_run.py</code></td><td>创建符号链接阶段中断</td><td><span class="badge b-warn">WinError 1314</span></td></tr>
+            <tr><td><strong>补测 · 引擎异常校验</strong></td><td>① <code>--explain</code> 静态校验；② 环路 DAG <code>derive→monthly→derive</code>；③ 未知 <code>kind="unknown_magic_op"</code></td><td><span class="badge b-good">① exit=0</span> <span class="badge b-good">②③ 精准拦报错 JSON (exit=1)</span></td></tr>
+            <tr><td><strong>补测 · 6 路评测扰动矩阵</strong></td><td>行序反转 / 列序重排 / <code>+1e-7</code> 浮点扰动 / <strong>注入额外垃圾列 <code>_debug_note</code></strong> / 单格 <code>NaN</code></td><td>前 3 项 <span class="badge b-good">PASS</span>；<code>NaN</code> <span class="badge b-good">精准拦 VALUE_MISMATCH</span>；<span class="badge b-bad">额外垃圾列竟 PASS (Schema 漏检!)</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout c-brand" style="margin-bottom:0;">
+        <strong>可复用价值与注意点：</strong>固定 fixture + 独立重算 + 逐格对比极适合做流水线回归测试；但实测发现官方评测器仅核对 GT 存在列而<strong>放任额外垃圾列污染输出表</strong>，复用时须额外加上严格 Schema 列集相等校验。
+      </div>
+    </div>
+
+    <!-- DataPrep-Bench -->
+    <div class="card">
+      <div class="card-hd">
+        <div>
+          <h2>DataPrep-Bench 全三轨本地实测（OpenDCAI · <code>877a2a0</code>）</h2>
+          <div class="card-sub">独立环境 <code>df-dataprepbench</code> 跑通赛道一/二/三 + 本地 <code>clip-vit-base-patch32</code> 实算 DAS/MMD</div>
+        </div>
+        <span class="badge b-good">三轨全本地实测完成</span>
+      </div>
+      <div style="font-size:13px;color:var(--ink-2);margin-bottom:10px;">
+        <strong>赛道二 · 10 类选样器在 Qwen2.5-7B 跨 6 领域均值实证（仅前 2 胜过随机！）：</strong>
+      </div>
+      <div id="dpb-selection-bars"></div>
+      <div class="tbl-wrap" style="margin-top:12px;">
+        <table>
+          <thead><tr><th style="width:120px">实测赛道</th><th>本地输入与实测输出</th><th>结论（Good / Bad）</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><strong>Track 1</strong><br><code>skill</code> 审计</td>
+              <td><code>split_markdown_book</code> 切 3 块；<code>validate_qa_jsonl</code> 测 4 条（含源文锚定/元回答/液氮 500°C 事实幻觉）；<code>check_coverage</code> 对照完整与缺块状态</td>
+              <td><span class="badge b-good">Good</span> 精准捕获第 3 条 4 项模板违规与缺块失配。<br><span class="badge b-bad">幻觉漏筛</span> 第 4 条明显事实幻觉单独校验 <strong>issues=0</strong>。</td>
+            </tr>
+            <tr>
+              <td><strong>Track 2</strong><br><code>data-selection</code></td>
+              <td>① <code>SourceBalancedRandomSelector</code>（均衡池 k=6 vs 失衡池 <code>math=1,code=10,vqa=10</code> 请求 k=9）；② <code>LengthBasedSelector(k=1)</code> 注入 <code>"yes "*120</code></td>
+              <td><span class="badge b-good">Good</span> 均衡池每源精确取 2 条。<br><span class="badge b-bad">配额不足 Bug (L28-39)</span> 失衡池总 21 条请求 9 条仅返回 <strong>7 条</strong>；<code>LengthBasedSelector</code> 被 500 字符刷屏劫持。</td>
+            </tr>
+            <tr>
+              <td><strong>Track 3</strong><br><code>distflow</code> DAS</td>
+              <td>本地 CLIP 编码：目标图表集 vs 同分布图表集 vs 跨领域集（食谱/风景）；25% 嵌入失败；<code>rbf_sigma=0.01</code></td>
+              <td><span class="badge b-good">Good</span> 同分布 MMD <code>0.2964</code> &lt; 跨领域 <code>0.5499</code>（差值 +0.2535）。<br><span class="badge b-bad">双边界</span> 25% 嵌入失败抛 <code>RuntimeError</code>；<code>σ=0.01</code> 时两者均坍塌为 <code>0.7071</code>（差值 <strong>0.0</strong>）。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Benchmark & Case Alignment -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>跨案例验收规范、证据字段与评测防捷径对照（衔接 CoSyn / DataFlow / 音视频扩展）</h2>
+        <div class="card-sub">综合 ChartNet 图 2、Molmo2 图 29/36 及 OmniClean 单模态探测，提炼下一阶段实测记录字段与验收口径</div>
+      </div>
+      <span class="badge b-info">下一阶段验收规范参照</span>
+    </div>
+    <div class="callout c-brand" style="margin-top:0;">
+      <strong>两份公开材料的样本实证细节：</strong>
+      <code>ChartNet</code> 图 2 展示同源渲染变体——一旦出现文字重叠、标签裁切或图形遮挡，作者<strong>连同绘图代码整组剔除</strong>（并公布表 4 在同系列 <code>SmolVLM-256M-Instruct</code> 微调前后对比）；<code>Molmo2</code> 图 29 展示带时间与坐标的人工标注，图 36 展示多企鹅漏点错误——前者检查素材可读性，后者检查输出覆盖率。
+    </div>
+    <div class="grid-2">
+      <div class="callout c-good" style="margin:0;">
+        <strong>① 图表/表格源数据溯源：<code>CoSyn</code> → <code>ChartNet</code> / <code>AgSynth</code> / <code>NeMo 长文档</code></strong><br>
+        CoSyn 核出 2 题算错与 1 题多解漏标后，对照方案在合成端加入<strong>反向求解与终审</strong>（AgSynth 96.8% 通过率）、源码+CSV+QA 绑定（ChartNet）及<strong>跨页证据独立处理</strong>（NeMo）。<br>
+        <span class="lit-note">下次记录字段：<code>源页 / 证据区域 / 结构化数值 / 单位 / 答案计算式 / 等价形式</code>（如两列差值拆开核对读数与减法）。</span>
+      </div>
+      <div class="callout c-warn" style="margin:0;">
+        <strong>② 逐字匹配误杀拆解：<code>DataFlow</code> → <code>Evian</code> / <code>Molmo2</code> / <code>OmniClean</code></strong><br>
+        DataFlow 长边 512 逐字匹配保留 0 条、格式归一留 2 条。<code>Evian</code> 将回答拆为描述/推断/事实独立纠错，<code>Molmo2</code> 保指向证据，<code>Bad Seeing or Bad Thinking?</code> 单独奖惩读图描述质量。<br>
+        <span class="lit-note">下次记录字段：<code>原始答案 / 归一化值 / 是否可回答 / 证据一致性 / 错误类别</code>，按 OCR/计数/图表分报误杀与漏筛。</span>
+      </div>
+      <div class="callout c-brand" style="margin:0;">
+        <strong>③ 同预算选样与配比对照：<code>DataFlex / DataPrep-Bench</code> → <code>OnceSelect / DCVLM / MMVistaReason</code></strong><br>
+        将随机选样、静态去冗余（<code>OnceSelect</code> / <code>PRISM</code>）、目标模型难度（<code>MMVistaReason</code>）与分域配比（<code>DCVLM</code>）设为同池、同基座、对齐 token 数的独立对照。<br>
+        <span class="lit-note">下次记录字段：<code>选样耗时开销 / 各任务覆盖率 / 下游分能力收益 / 去污染剔除数</code>。</span>
+      </div>
+      <div class="callout c-bad" style="margin:0;">
+        <strong>④ 音视频单模态捷径清理：<code>OmniClean</code>（2026-05 v2）+ <code>AV-Skills</code> + <code>Molmo2</code></strong><br>
+        <code>OmniClean</code> 对音视频评测做<strong>视觉单模态探测</strong>，剔除“不听音轨仅看画面就能答对”的假多模态题目，并在清洗前后重新验证分阶段后训练效果；公开 <a href="https://huggingface.co/datasets/che111/OmniClean" target="_blank">OmniClean 数据</a> 与 <a href="https://arxiv.org/html/2605.12034v2" target="_blank">论文</a>。<br>
+        <span class="lit-note">下次记录字段：<code>片段起止时间 / 证据模态 / 原视频分组 ID</code>（按原视频切分 train/eval，对照完整 vs 仅画面 vs 仅音频回答）。</span>
+      </div>
+    </div>
+    <div class="lit-links" style="margin-top:12px;">
+      <a href="https://playground.allenai.org/" target="_blank">Ai2 Playground · Molmo 体验</a>
+      <a href="https://huggingface.co/spaces/nvidia/audio-visual-flamingo" target="_blank">HF Space · Audio-Visual Flamingo</a>
+      <a href="现场走读.html">本地现场走读 · 图文与筛选样本</a>
+      <a href="../调研/公开链路检索.md">公开链路检索总表</a>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 5: BOUNDARY MATRIX & MEETING DECISIONS ==================== -->
+<section id="tab-matrix" class="panel" role="tabpanel" aria-labelledby="nav-matrix" tabindex="0">
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>全项目能力边界总账（Good Case / Bad Case / 阻塞一键筛选）</h2>
+        <div class="card-sub">按项目或结论类型快速定位汇报案例</div>
+      </div>
+    </div>
+    <div class="pills" id="matrix-filters">
+      <button class="pill active" data-mf="all">全部记录</button>
+      <button class="pill" data-mf="good">仅看 Good Case</button>
+      <button class="pill" data-mf="bad">仅看 Bad Case / 坑</button>
+      <button class="pill" data-mf="block">仅看环境/平台阻塞</button>
+    </div>
+    <div class="tbl-wrap">
+      <table id="boundary-table">
+        <thead>
+          <tr>
+            <th style="width:130px">项目</th>
+            <th style="width:170px">测试模块 / 算子</th>
+            <th style="width:95px">类型</th>
+            <th>实测现象与量化证据</th>
+            <th>工程启示 / 应对建议</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Industry Omni-Modal & Long-Doc Reports -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>全模态与长文档大厂技术报告拆解与可获取资产边界</h2>
+        <div class="card-sub">对比近期产业界全模态/音视频/长文档后训练数据处理做法与资产公开程度，辅助会前明确“哪些思路可直接复用、哪些需自行构造”</div>
+      </div>
+      <span class="badge b-neutral">技术报告资产边界</span>
+    </div>
+    <div class="grid-2">
+      <div class="callout c-brand" style="margin:0;">
+        <strong>Nemotron 3 Nano Omni（NVIDIA · 2026-04）</strong><br>
+        分阶段从短上下文全模态扩到长音视频推理与长文档；视频切 20 秒片段抽元数据生 QA/推理，长文档先做视觉价值页分类（<strong>筛除 72% 候选页</strong>）再构造页内/跨页 QA 并独立评审。公开长文档配方及约 <strong>690 万条 / 76 子集</strong>的 <code>Nemotron-Image-Training-v3</code>（表 1 的 4.34 亿为含重复训练统计）。
+        <div class="lit-links">
+          <a href="https://arxiv.org/html/2604.24954v1#S3.SS1" target="_blank">报告 §3.1</a>
+          <a href="https://docs.nvidia.com/nemo/datadesigner/dev-notes/vlm-long-document-understanding" target="_blank">长文档配方</a>
+          <a href="https://huggingface.co/datasets/nvidia/Nemotron-Image-Training-v3" target="_blank">图文数据卡</a>
+        </div>
+      </div>
+      <div class="callout c-brand" style="margin:0;">
+        <strong>Qwen3.5-Omni（阿里巴巴 · 2026-04）</strong><br>
+        §4 Thinker 配方先蒸馏视觉、音频等专业教师，再用<strong>成对语音/文本问题</strong>把文本条件下的响应作为语音条件蒸馏目标，最后用多轮交互轨迹优化语言、角色与长对话行为。公开 ChatML 数据格式、模态阶段与通用数据来源说明（未列出逐阶段后训练阈值与教师原始输出）。
+        <div class="lit-links">
+          <a href="https://arxiv.org/html/2604.15804#S4" target="_blank">模型报告 §4</a>
+          <a href="https://qwen.ai/training-data-summary" target="_blank">官方训练数据说明</a>
+        </div>
+      </div>
+      <div class="callout c-good" style="margin:0;">
+        <strong>Gemma 4（Google DeepMind · 2026-07 v2）</strong><br>
+        后训练去重并过滤特定个人信息（PII）、不安全/有毒输出及<strong>错误自我身份描述</strong>；主动加入促进<strong>上下文归因、不确定性表达与拒答</strong>的样本。公开指令格式、权重、模型卡及训练内容公开摘要（含 Gemini 3 生成的多模态数据披露，未公布逐模态阈值）。
+        <div class="lit-links">
+          <a href="https://arxiv.org/html/2607.02770v2#S3" target="_blank">报告 §3</a>
+          <a href="https://gemma.ai/models/gemma-4/model-card/#model-data" target="_blank">模型卡</a>
+          <a href="https://storage.googleapis.com/transparencyreport/report-downloads/pdf-report-nn_2026-7-31_2026-7-31_en_v1.pdf" target="_blank">训练内容摘要 §2.5/3</a>
+        </div>
+      </div>
+      <div class="callout c-warn" style="margin:0;">
+        <strong>WeMM-Video（腾讯微信 · 2026-11）</strong><br>
+        多教师蒸馏后从离线推理挖掘重复输出样本做偏好训练；专项 RL 再通过<strong>离线试答筛掉模型已稳定解出的样本</strong>，按可验证性分别使用规则、量规或教师一致性奖励。公开 4 种尺寸权重与音视频推理评测（1.2T token 为整体语料口径，未公开三阶段构造脚本）。
+        <div class="lit-links">
+          <a href="https://arxiv.org/html/2611.26409v1#S4.SS2" target="_blank">报告 §3/4.2</a>
+          <a href="https://github.com/Tencent/WeMM-Video" target="_blank">官方工程</a>
+          <a href="https://huggingface.co/collections/tencent/wemm-video" target="_blank">权重合集</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Meeting Decision Table -->
+  <div class="card">
+    <div class="card-hd">
+      <div>
+        <h2>明天小会待拍板 3 项正式决策（支持现场填写并一键导出纪要）</h2>
+        <div class="card-sub">当前实测全部采用自编与公开样本；下一阶段正式数据的来源、模态与质量门槛由团队会上定稿</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="copy-minutes-btn">复制 Markdown 会议纪要</button>
+        <span id="copy-toast" style="font-size:12.5px;color:var(--good);align-self:center;display:none;">已复制到剪贴板！</span>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div style="border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-weight:700;margin-bottom:6px;">1. 正式数据来源</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">业务任务对应哪批内部/公开数据？内部数据谁确认授权并提供样例？公开数据选哪个版本与许可？</div>
+        <textarea class="note-input" id="dec-source" placeholder="会上填写决议，例如：首期优先使用公司内部 XX 文档/图表 500 条 + 公开 CoSyn 校验子集..."></textarea>
+      </div>
+      <div style="border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-weight:700;margin-bottom:6px;">2. 目标任务与模态</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">优先做哪类输入/输出？（单图问答 / 文档 OCR / 图表计算 / 多图推理）用一条真实业务样本锚定格式。</div>
+        <textarea class="note-input" id="dec-task" placeholder="会上填写决议，例如：优先单图文档/图表问答 SFT（含可追溯底表或页面定位）..."></textarea>
+      </div>
+      <div style="border:1px solid var(--border);border-radius:10px;padding:14px;">
+        <div style="font-weight:700;margin-bottom:6px;">3. 质量门槛与复核口径</div>
+        <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">必填字段、不可回答拒收条件、抽查比例、误杀/漏筛容忍上限、以及复核责任人。</div>
+        <textarea class="note-input" id="dec-qa" placeholder="会上填写决议，例如：每批强制做缺图/占位符体检 + 5% 人工四象限抽检，漏筛率 < 2%..."></textarea>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox">
+  <div class="lightbox-inner">
+    <img id="lb-img" src="" alt="">
+    <div class="lightbox-cap" id="lb-cap"></div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const LANDSCAPE = [
+  // === 1. 端到端与生成框架 (4) ===
+  { name: "DataFlow & DataFlow-MM", date: "2025-12 (arXiv:2512.16676)<br><span style='color:var(--muted);font-size:11.5px'>MM 扩展 2025-06 起 · SIGMOD'27</span>", sortKey: "2025-12", org: "北大 OpenDCAI", cat: "framework", catLabel: "端到端框架", mod: "文/PDF/图/视/音/具身", strat: "近 200 算子串联解析、清洗、QA 合成、精炼与 SFT 导出，支持 Agent 自动编排", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文", u: "https://arxiv.org/abs/2512.16676" }, { l: "DataFlow", u: "https://github.com/OpenDCAI/DataFlow" }, { l: "DataFlow-MM", u: "https://github.com/OpenDCAI/DataFlow-MM" }] },
+  { name: "Data-Juicer 2.0", date: "2025-01 (arXiv:2501.14755)<br><span style='color:var(--muted);font-size:11.5px'>1.0 版于 2023-09</span>", sortKey: "2025-01", org: "阿里巴巴", cat: "framework", catLabel: "端到端框架", mod: "文/图/视/音", strat: "跨模态清洗 + ~50 后训练合成算子 + HumanOP + 独创 OP Insight Mining 分布预警", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文 v3", u: "https://arxiv.org/html/2501.14755v3" }, { l: "仓库", u: "https://github.com/datajuicer/data-juicer" }] },
+  { name: "NeMo Curator", date: "2026-09 (v1.4.0 / 26.09)<br><span style='color:var(--muted);font-size:11.5px'>本次核验官方版本</span>", sortKey: "2026-09", org: "NVIDIA", cat: "framework", catLabel: "端到端框架", mod: "文/图/视/音", strat: "WebDataset + DALI 解码 + CLIP 向量 + 美学/NSFW 过滤 + RAPIDS 语义去重；已补测 CPU Stage", status: "CPU 实测 / GPU 阻塞", tested: true, badge: "b-warn", links: [{ l: "文档 26.09", u: "https://docs.nvidia.com/nemo/curator/v26.09/curate-images" }, { l: "仓库", u: "https://github.com/NVIDIA-NeMo/Curator" }] },
+  { name: "NeMo Data Designer", date: "2026-09 (arXiv:2609.17699)", sortKey: "2026-09", org: "NVIDIA", cat: "framework", catLabel: "生成框架·声明式", mod: "文本/图表/长文档", strat: "用声明式列与依赖关系表达种子采样、模型生成、验证器和评审，支持小批预览修改；公开 Chart QA 与长文档多阶段（OCR/页内/跨页 QA/评审）配方", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "技术报告", u: "https://arxiv.org/html/2609.17699v1" }, { l: "框架仓库", u: "https://github.com/NVIDIA-NeMo/DataDesigner" }, { l: "图表配方", u: "https://github.com/NVIDIA-NeMo/DataDesigner/blob/main/docs/assets/recipes/chart_qa/chart_qa.py" }, { l: "长文档配方", u: "https://docs.nvidia.com/nemo/datadesigner/dev-notes/vlm-long-document-understanding" }] },
+
+  // === 2. 大厂技术报告 (8) ===
+  { name: "Qwen2.5-VL (含 Qwen2.5)", date: "2025-02 (arXiv:2502.13923)<br><span style='color:var(--muted);font-size:11.5px'>Qwen2.5 基础 2024-12</span>", sortKey: "2025-02", org: "阿里云 Qwen", cat: "report", catLabel: "大厂报告", mod: "图/文档/图表/定位/视", strat: "先分领域再做领域规则质检 + 奖励模型打分；数学/代码/VQA 拒绝采样；降采样网页噪声", status: "原文核对", tested: false, badge: "b-neutral", links: [{ l: "报告 §2.3", u: "https://arxiv.org/html/2502.13923v1#S2.SS3" }] },
+  { name: "InternVL 2.5 & 3 (MMPR/MPO)", date: "2024-12 / 2025-04<br><span style='color:var(--muted);font-size:11.5px'>2.5 (2412.05271) · 3 (2504.10479)</span>", sortKey: "2025-04", org: "上海 AI Lab", cat: "report", catLabel: "大厂报告", mod: "单图/多图/视频/纯文", strat: "按来源分级（学术集免重复过滤 + 规则标旗人工复核）+ 平方平均损失去偏 + MPO 偏好构造", status: "原文核对", tested: false, badge: "b-neutral", links: [{ l: "2.5 报告", u: "https://arxiv.org/html/2412.05271v1#S4.SS3" }, { l: "3 报告", u: "https://arxiv.org/html/2504.10479v3#S2.SS3" }] },
+  { name: "DeepSeek-VL2", date: "2024-12 (arXiv:2412.10302)", sortKey: "2024-12", org: "DeepSeek", cat: "report", catLabel: "大厂报告", mod: "图/文档/表格/图表", strat: "原问题 + 图片 + OCR 联合约束答案重写；清除低质 OCR，构造多轮文档问答并统一推理格式", status: "原文核对", tested: false, badge: "b-neutral", links: [{ l: "报告 §3.3", u: "https://arxiv.org/html/2412.10302#S3.SS3" }, { l: "仓库", u: "https://github.com/deepseek-ai/DeepSeek-VL2" }] },
+  { name: "Apple MM1.5", date: "2024-09 (arXiv:2409.20566)", sortKey: "2024-09", org: "Apple", cat: "report", catLabel: "大厂报告", mod: "单图/多图/视/GUI/文", strat: "SFT 能力分桶与跨类别采样配比消融；继续预训练阶段合成描述研究", status: "原文核对", tested: false, badge: "b-neutral", links: [{ l: "报告 §3.2", u: "https://arxiv.org/html/2409.20566#S3.SS2" }] },
+  { name: "Nemotron 3 Nano Omni", date: "2026-04 (arXiv:2604.24954)", sortKey: "2026-04", org: "NVIDIA", cat: "report", catLabel: "大厂报告", mod: "全模态/视频/长文档", strat: "视频切 20 秒片段抽元数据合推理；长文档页分类筛除 72% 候选页后合跨页 QA；公开 690 万（76 子集）Nemotron-Image-Training-v3", status: "原文+数据卡核对", tested: false, badge: "b-info", links: [{ l: "报告 §3.1", u: "https://arxiv.org/html/2604.24954v1#S3.SS1" }, { l: "长文档配方", u: "https://docs.nvidia.com/nemo/datadesigner/dev-notes/vlm-long-document-understanding" }, { l: "图文数据卡", u: "https://huggingface.co/datasets/nvidia/Nemotron-Image-Training-v3" }] },
+  { name: "Qwen3.5-Omni", date: "2026-04 (arXiv:2604.15804)", sortKey: "2026-04", org: "阿里巴巴", cat: "report", catLabel: "大厂报告", mod: "文本/视觉/音频多轮", strat: "§4 Thinker 先蒸馏专业教师，再以成对语音/文本问题把文本条件响应作为语音蒸馏目标，最后多轮轨迹优化角色与长对话（阈值未公开）", status: "原文核对", tested: false, badge: "b-info", links: [{ l: "报告 §4", u: "https://arxiv.org/html/2604.15804#S4" }, { l: "训练数据说明", u: "https://qwen.ai/training-data-summary" }] },
+  { name: "Gemma 4", date: "2026-07 (v2, arXiv:2607.02770)", sortKey: "2026-07", org: "Google DeepMind", cat: "report", catLabel: "大厂报告", mod: "文/图/音全模态", strat: "后训练去重，过滤 PII/有毒/错误身份；补充上下文归因、不确定性表达与拒答样本；公开透明报告训练内容摘要", status: "原文+模型卡核对", tested: false, badge: "b-info", links: [{ l: "报告 §3", u: "https://arxiv.org/html/2607.02770v2#S3" }, { l: "模型卡", u: "https://gemma.ai/models/gemma-4/model-card/#model-data" }, { l: "透明报告", u: "https://storage.googleapis.com/transparencyreport/report-downloads/pdf-report-nn_2026-7-31_2026-7-31_en_v1.pdf" }] },
+  { name: "WeMM-Video", date: "2026-11 (arXiv:2611.26409)", sortKey: "2026-11", org: "腾讯微信", cat: "report", catLabel: "大厂报告", mod: "视频/音视频", strat: "多教师蒸馏→离线推理挖重复输出样本做偏好→专项 RL 离线试答筛除已稳定解出题，按可验证性用规则/量规/教师一致性奖励", status: "原文+工程核对", tested: false, badge: "b-info", links: [{ l: "报告 §3/4.2", u: "https://arxiv.org/html/2611.26409v1#S4.SS2" }, { l: "工程", u: "https://github.com/Tencent/WeMM-Video" }, { l: "权重合集", u: "https://huggingface.co/collections/tencent/wemm-video" }] },
+
+  // === 3. 合成、解析与模态证据 (22) ===
+  { name: "ChartNet", date: "2026 (CVPR 2026)", sortKey: "2026-06", org: "IBM / Kondic 等", cat: "synthesis", catLabel: "合成·图表代码", mod: "图表+代码+CSV", strat: "用绘图代码和自动质检（图 2 剔除字重叠/裁切/遮挡）构造同源图表、代码、CSV、描述与推理（论文 150 万 / 数据卡 core 170 万，含 SmolVLM-256M 微调对照）", status: "论文+数据卡核对", tested: false, badge: "b-info", links: [{ l: "CVPR 论文", u: "https://openaccess.thecvf.com/content/CVPR2026/papers/Kondic_ChartNet_A_Million-Scale_High-Quality_Multimodal_Dataset_for_Robust_Chart_Understanding_CVPR_2026_paper.pdf" }, { l: "IBM 数据卡", u: "https://huggingface.co/datasets/ibm-granite/ChartNet" }] },
+  { name: "AgSynth", date: "2026 (Findings EMNLP)", sortKey: "2026-11", org: "Wang 等", cat: "synthesis", catLabel: "合成·几何/图表", mod: "几何/图表+解法", strat: "从种子题提炼能力点→程序构造解法与图→逆向生成题干+多级校验；18,910 候选保留 10,477，500 抽检通过率 96.8%", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "EMNLP 论文", u: "https://aclanthology.org/2026.findings-emnlp.2073/" }, { l: "仓库", u: "https://github.com/Yaxuan7690/AgSynth" }] },
+  { name: "From Seeing to Thinking", date: "2026-05 (arXiv:2605.20177)", sortKey: "2026-05", org: "UCSC-VLAA / Wu 等", cat: "synthesis", catLabel: "合成·感知分阶段", mod: "视觉感知/推理", strat: "专门构造计数、位置、视觉属性感知数据并与视觉/文本推理分阶段训练，提升准确率并缩短推理轨迹", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文 §3–4", u: "https://arxiv.org/html/2605.20177v1" }, { l: "仓库", u: "https://github.com/UCSC-VLAA/VLM-CapCurriculum" }, { l: "数据卡", u: "https://huggingface.co/datasets/UCSC-VLAA/VLM-CapCurriculum-VisualReasoning-Data" }] },
+  { name: "Qianfan-OCR", date: "2026-03 (arXiv:2603.13398)", sortKey: "2026-03", org: "百度", cat: "synthesis", catLabel: "解析·文档/OCR", mod: "文档图/表格", strat: "PaddleOCR-VL 转结构化 Markdown，统一版面框坐标，表格经 OTSL 中间格式转 HTML；Layout-as-Thought 保留元素框与摘要", status: "报告+仓库核对", tested: false, badge: "b-info", links: [{ l: "报告", u: "https://arxiv.org/html/2603.13398v1" }, { l: "仓库", u: "https://github.com/baidubce/Qianfan-VL" }] },
+  { name: "HunyuanOCR-1.5", date: "2026-07 / 2026-09 (v3)<br><span style='color:var(--muted);font-size:11.5px'>arXiv:2607.04884v3</span>", sortKey: "2026-09", org: "腾讯", cat: "synthesis", catLabel: "解析·Agentic OCR", mod: "古文字/退化OCR", strat: "将 OCR 能力缺口转为 Agentic Data Flow 构建任务：从字体/无字背景/版式规则渲染多书写方向与退化强度图像，教师模型复核", status: "报告+仓库核对", tested: false, badge: "b-info", links: [{ l: "报告 v3", u: "https://arxiv.org/html/2607.04884v3" }, { l: "仓库", u: "https://github.com/Tencent-Hunyuan/HunyuanOCR" }] },
+  { name: "Molmo2", date: "2026-01 / 2026-04 (v4)<br><span style='color:var(--muted);font-size:11.5px'>arXiv:2601.10611v4</span>", sortKey: "2026-04", org: "AllenAI / UW", cat: "synthesis", catLabel: "合成·视频/多图指点", mod: "视频/多图/指点", strat: "人工口述视频转写+帧级描述补全问答；VideoPoint/VideoTrack 记录坐标、时间戳与对象 ID；2–5 相近图构多图 QA", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文 v4", u: "https://arxiv.org/html/2601.10611v4" }, { l: "代码与数据", u: "https://github.com/allenai/molmo2" }, { l: "Playground", u: "https://playground.allenai.org/" }] },
+  { name: "Audio Flamingo Next & AV-Flamingo", date: "2026-04 / 2026-07<br><span style='color:var(--muted);font-size:11.5px'>2604.10905 · 2607.16107</span>", sortKey: "2026-07", org: "NVIDIA 等", cat: "synthesis", catLabel: "合成·音视频证据", mod: "长音频/音视频", strat: "AF-Next 用时间戳关联长音频推理与证据；AV-Flamingo 以 AV-Skills-Short/Long 覆盖片段查找、事件顺序与局部/整体理解", status: "论文+数据卡核对", tested: false, badge: "b-info", links: [{ l: "AF-Next", u: "https://arxiv.org/html/2604.10905v1" }, { l: "AV-Flamingo", u: "https://arxiv.org/html/2607.16107v1" }, { l: "AV-Skills 数据", u: "https://huggingface.co/datasets/nvidia/AV-Skills" }] },
+  { name: "EVAThink", date: "2026-11 (arXiv:2611.13907)", sortKey: "2026-11", org: "Wu 等", cat: "synthesis", catLabel: "合成·视频推理", mod: "视频双视图对比", strat: "同视频等帧预算造密/稀两套视图共用 QA，筛出直接回答在稀疏视图下降但显式推理可恢复的 6,700 条样本（32/64 帧评测）", status: "论文+仓库核对", tested: false, badge: "b-info", links: [{ l: "论文", u: "https://arxiv.org/html/2611.13907v1" }, { l: "仓库", u: "https://github.com/ChangtiWu/EVAThink" }] },
+  { name: "GroundGUI", date: "2026-10 (arXiv:2610.19100)", sortKey: "2026-10", org: "PrentisAI 联合", cat: "synthesis", catLabel: "合成·GUI 定位", mod: "桌面/网页/移动截图", strat: "构造 ScreenRef（58.6 万截图、逾 63.3 万自然语言指代与框/点击点），显式纳入无匹配目标拒答情形", status: "论文+仓库核对", tested: false, badge: "b-info", links: [{ l: "论文 §3/§5", u: "https://arxiv.org/html/2610.19100v1" }, { l: "仓库", u: "https://github.com/PrentisAI/GroundGUI" }] },
+  { name: "VidUEU-Agent", date: "2026-11 (arXiv:2611.04418)", sortKey: "2026-11", org: "Ru 等", cat: "synthesis", catLabel: "合成·视频理解/编辑", mod: "视频理解与编辑", strat: "去低质镜头→挖关键帧与元数据→路由至理解/编辑/统一任务并用训练反馈迭代分布（8,268 视频产 10 万指令）", status: "论文+项目核对", tested: false, badge: "b-info", links: [{ l: "论文", u: "https://arxiv.org/html/2611.04418v1" }, { l: "项目", u: "https://github.com/LRuca/VidUEU-Agent" }] },
+  { name: "PixMo / Molmo & CoSyn", date: "2024-09 / 2025-02<br><span style='color:var(--muted);font-size:11.5px'>PixMo (2409) · CoSyn ACL'25</span>", sortKey: "2025-02", org: "AllenAI (Ai2)", cat: "synthesis", catLabel: "合成·代码反推", mod: "自然图/图表/文档/表", strat: "不依赖闭源 VLM 蒸馏：人工高密度标注 + 先生成底表和渲染代码画图，再反推问答", status: "公开样本复核", tested: false, badge: "b-good", links: [{ l: "CoSyn 论文", u: "https://aclanthology.org/2025.acl-long.855/" }, { l: "生成代码", u: "https://github.com/allenai/pixmo-docs" }] },
+  { name: "ProVision", date: "2024-12 (arXiv:2412.07012)", sortKey: "2024-12", org: "Salesforce / UW", cat: "synthesis", catLabel: "合成·场景图", mod: "单图/多图", strat: "抽取对象/属性/关系场景图 → 程序模板生成计数、空间与跨图对比指令（依赖场景图精度）", status: "原文+仓库核对", tested: false, badge: "b-neutral", links: [{ l: "论文", u: "https://arxiv.org/html/2412.07012v3" }, { l: "工程", u: "https://github.com/JieyuZ2/ProVision" }] },
+  { name: "MMVistaReason", date: "2026-10 (v2, arXiv:2610.01352)", sortKey: "2026-10", org: "浙大 / 蚂蚁等", cat: "synthesis", catLabel: "合成·视觉推理", mod: "图/图表/文档/GUI", strat: "多级去重与可回答性清洗 → 级联教师生成 52.8 万 SFT 轨迹 → 按目标模型规模和试答通过率筛 6.3 万 RL 边界题", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文 v2", u: "https://arxiv.org/html/2610.01352v2" }, { l: "工程与数据", u: "https://github.com/JackieForest/MMVistaReason" }] },
+  { name: "组合式视觉 CoT 链路", date: "2025-11 (arXiv:2511.05705)", sortKey: "2025-11", org: "学术开源", cat: "synthesis", catLabel: "合成·视觉推理", mod: "图像/全模态", strat: "单物体出题 → 组合式问题生成 → 本地 Qwen CoT 自洽校验，提升开放问答且防纯文退化", status: "原文核对", tested: false, badge: "b-neutral" },
+  { name: "InterSyn", date: "2025-06 (arXiv:2506.09427)", sortKey: "2025-06", org: "学术开源", cat: "synthesis", catLabel: "合成·交错图文", mod: "多轮交错图文", strat: "SEIR 迭代精炼构造 180 万样本 + LLM 过滤 + 10 专家四维评分（TCC/ICC/IQ/ITS）", status: "原文核对", tested: false, badge: "b-neutral" },
+  { name: "LLaVA", date: "2023-04 (arXiv:2304.08485)<br><span style='color:var(--muted);font-size:11.5px'>NeurIPS 2023</span>", sortKey: "2023-04", org: "UW-Madison / 微软", cat: "synthesis", catLabel: "合成·文本证据", mod: "图像 + 文本", strat: "经典鼻祖：将图像描述与目标框转成文本证据，交由 GPT-4 合成对话/描述/推理 158K", status: "原文+仓库核对", tested: false, badge: "b-neutral" },
+  { name: "LLaVA-Med", date: "2023-06 (arXiv:2306.00890)", sortKey: "2023-06", org: "微软 / LLaVA 团队", cat: "synthesis", catLabel: "合成·医学图文", mod: "生物医学图像", strat: "提取医学论文图注/正文引用 → GPT-4 few-shot 合成多轮医学对话（禁暴露图注来源）", status: "原文+仓库核对", tested: false, badge: "b-neutral" },
+  { name: "LLaVA-Video", date: "2024-10 (arXiv:2410.02713)", sortKey: "2024-10", org: "LMMs-Lab", cat: "synthesis", catLabel: "合成·视频", mod: "视频 + 文本", strat: "挑动态视频抽帧 → GPT-4o 分层生成 10s/30s/全片描述 → 问答生成 + 语义去重与无依据前缀过滤", status: "原文核对", tested: false, badge: "b-neutral", links: [{ l: "论文 §3", u: "https://arxiv.org/html/2410.02713#S3" }, { l: "数据卡", u: "https://huggingface.co/datasets/lmms-lab/LLaVA-Video-178K" }] },
+  { name: "Audio Flamingo 3", date: "2025-07 (arXiv:2507.08128)", sortKey: "2025-07", org: "NVIDIA / 马里兰", cat: "synthesis", catLabel: "合成·音频", mod: "语音/环境声/音乐", strat: "音频问答构造 + 教师模型倒推简短推理链（AF-Think）+ 多音频多轮对话（AF-Chat）", status: "原文核对", tested: false, badge: "b-neutral", links: [{ l: "论文 §4", u: "https://arxiv.org/html/2507.08128#S4" }] },
+  { name: "MMInstruct", date: "2024-07 (arXiv:2407.15838)", sortKey: "2024-07", org: "学术底稿补充", cat: "synthesis", catLabel: "合成·半自动纠错", mod: "图像 + 文本", strat: "GPT-4V/3.5 生成 + 人工修正（973K 指令、24 领域），代表“模型生成 + 人工纠错”半自动范式", status: "底稿登记", tested: false, badge: "b-neutral" },
+  { name: "Oasis", date: "2025-03 (arXiv:2503.08741)<br><span style='color:var(--muted);font-size:11.5px'>ICCV 2025</span>", sortKey: "2025-03", org: "学术底稿补充", cat: "synthesis", catLabel: "合成·去Prompt", mod: "图像 + 文本", strat: "单图 → MLLM 自回归生成候选指令 → LLM 分类与质量控制 → 答案生成，减少手工写 Prompt", status: "底稿登记", tested: false, badge: "b-neutral" },
+  { name: "DataClaw0", date: "2026-06 (arXiv 2026-06)", sortKey: "2026-06", org: "学术底稿补充", cat: "synthesis", catLabel: "合成·时序轨迹", mod: "长视频/GUI/具身", strat: "先抽确定性事实锚点再按意图合成结构化监督（代码/权重暂未开源，仅作方法参考）", status: "底稿登记", tested: false, badge: "b-neutral" },
+
+  // === 4. 审计、选样与动态配比 (14) ===
+  { name: "DataFlex", date: "2026-03 (arXiv:2603.26164)<br><span style='color:var(--muted);font-size:11.5px'>NeurIPS 2026 E&D</span>", sortKey: "2026-03", org: "北大 OpenDCAI", cat: "dynamic", catLabel: "训练期调度", mod: "文本 + 多模态扩展", strat: "接在 LLaMA-Factory 内做在线选样（Loss/DeltaLoss/LESS/TSDS）、域混合（ODM/DoReMi）与多模态视觉依赖重加权", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文", u: "https://arxiv.org/abs/2603.26164" }, { l: "仓库", u: "https://github.com/OpenDCAI/DataFlex" }] },
+  { name: "DataComp-VLM (DCVLM)", date: "2026-06 / 2026-08 (v3)<br><span style='color:var(--muted);font-size:11.5px'>arXiv:2606.28551v3</span>", sortKey: "2026-08", org: "ML Foundations", cat: "dynamic", catLabel: "配比与过滤基准", mod: "四类多模态池 (6T)", strat: "在已预筛池做过滤与配比对照：8B/200B/33 评测得 63.6%（比 FineVision +5.4pp），预筛池额外过滤收益微小；以稳定性+单调性筛评测集", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文 v3", u: "https://arxiv.org/html/2606.28551v3" }, { l: "工程", u: "https://github.com/mlfoundations/dcvlm" }] },
+  { name: "Evian", date: "2026-04 (arXiv:2604.20544)", sortKey: "2026-04", org: "Jia 等", cat: "dynamic", catLabel: "审计·分维拆解", mod: "图文问答审计", strat: "将回答拆为视觉描述、主观推断与事实陈述分别检查图文一致/逻辑/事实；建 30 万条细微缺陷注入审计基准", status: "论文核对", tested: false, badge: "b-info", links: [{ l: "论文 §3–5", u: "https://arxiv.org/html/2604.20544v1" }] },
+  { name: "OnceSelect", date: "2026-05 / 2026-10 (v3)<br><span style='color:var(--muted);font-size:11.5px'>arXiv:2605.26761v3</span>", sortKey: "2026-10", org: "Dong 等", cat: "dynamic", catLabel: "选样·聚类迁移", mod: "指令子集选择", strat: "冻结向量聚类伪标签学轻量选样器+低置信度多样性保留，可迁移新池与多基座；LLaVA-625K 15% 达全量 9 指标 99.2%", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文 v3", u: "https://arxiv.org/html/2605.26761v3" }, { l: "选样代码", u: "https://github.com/DMK041218/OnceSelect" }] },
+  { name: "PRISM", date: "2026 (EMNLP 主会)", sortKey: "2026-11", org: "EMNLP 2026", cat: "dynamic", catLabel: "选样·视觉去冗余", mod: "多模态指令筛选", strat: "用冻结视觉表征估冗余做低冗余子集选样（LLaVA-665K 选 30% 视觉 + 全量文本约总语料 38%），区别于同名规则合成论文", status: "正式论文核对", tested: false, badge: "b-info", links: [{ l: "EMNLP 选样论文", u: "https://aclanthology.org/2026.emnlp-main.633/" }, { l: "同名规则合成", u: "https://arxiv.org/html/2608.05249v2" }] },
+  { name: "CVS (Does the Question Really Matter?)", date: "2026-03 (arXiv:2603.09715)", sortKey: "2026-03", org: "学术开源", cat: "dynamic", catLabel: "选样·提问敏感度", mod: "图文 SFT 选样", strat: "冻结 VLM 对比有无问题时图与答案有效性判断，免训练评分器挑一致性高的难样本（在 Vision-Flan/Cauldron 胜 CLIP-Score 等）", status: "论文核对", tested: false, badge: "b-info", links: [{ l: "论文 §2–4", u: "https://arxiv.org/html/2603.09715" }] },
+  { name: "SkillRater 与 MaD-Mix", date: "2026-02<br><span style='color:var(--muted);font-size:11.5px'>2602.11615 · 2602.07790</span>", sortKey: "2026-02", org: "学术开源", cat: "dynamic", catLabel: "选样/配比·分能力", mod: "多能力+域对齐", strat: "SkillRater 分理解/OCR/STEM 学评分器逐轮收紧阈值；MaD-Mix 用多模态表示对齐估域配比（含缺模态处理）", status: "双论文核对", tested: false, badge: "b-info", links: [{ l: "SkillRater", u: "https://arxiv.org/html/2602.11615v1" }, { l: "MaD-Mix", u: "https://arxiv.org/html/2602.07790v1" }] },
+  { name: "MMFineReason", date: "2026-01 (arXiv:2601.21821)", sortKey: "2026-01", org: "上海 AI 实验室等", cat: "dynamic", catLabel: "选样·SFT 难度", mod: "视觉推理 SFT", strat: "180 万题清洗归一→Qwen3-VL-235B 产轨迹；Qwen3-VL-4B 四次试答全错的 12.3 万子集成绩接近全量", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文 §3/5", u: "https://arxiv.org/html/2601.21821v1" }, { l: "仓库", u: "https://github.com/LHL3341/MMFineReason" }, { l: "数据与模型", u: "https://huggingface.co/collections/OpenDataArena/mmfinereason" }] },
+  { name: "MIFS", date: "2026-09 (arXiv:2609.16059)", sortKey: "2026-09", org: "Zeng 等", cat: "dynamic", catLabel: "选样·RL 可学习性", mod: "8 类约束/14 任务", strat: "转写多模态指令为可组合约束合成 9 万样本，以代码校验输出，再按 RL 可学习性信号筛高收益子集", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文 §3–5", u: "https://arxiv.org/html/2609.16059v1" }, { l: "代码", u: "https://github.com/zeng-yirong/MIFS" }, { l: "数据", u: "https://huggingface.co/datasets/yrzeng/MIFS" }] },
+  { name: "VICO", date: "2026-10 (arXiv:2610.10782)", sortKey: "2026-10", org: "Lu 等", cat: "dynamic", catLabel: "合成/调度·动态难度", mod: "场景图/图表/掩码", strat: "编辑场景图、源表或保护区域掩码重渲染并算标签，根据当前模型试答通过率动态调难度以持续产生训练信号", status: "论文核对", tested: false, badge: "b-info", links: [{ l: "论文 §3/5", u: "https://arxiv.org/html/2610.10782v1" }] },
+  { name: "Bad Seeing or Bad Thinking?", date: "2026 (ICML 2026)", sortKey: "2026-07", org: "Wang 等", cat: "dynamic", catLabel: "审计/奖励·感知分离", mod: "感知描述与推理", strat: "将视觉感知描述与逻辑推理拆开，以独立纯描述推理过程检验感知描述是否提供正确证据并单独给感知奖励", status: "ICML 论文核对", tested: false, badge: "b-info", links: [{ l: "ICML 论文", u: "https://proceedings.mlr.press/v306/wang26ji.html" }] },
+  { name: "M3OPD-Reasoner", date: "2026-11 (arXiv:2611.23034)", sortKey: "2026-11", org: "Nguyen 等", cat: "dynamic", catLabel: "训练对比·RL vs 蒸馏", mod: "图STEM/感知/视频", strat: "135 万 SFT + 19.3 万可核验 RL，21 基准去污染：同 Qwen3.5-9B 混合 RL 74.4 / 域蒸馏 75.2 / 蒸馏+混合 RL 75.9", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文", u: "https://arxiv.org/html/2611.23034v1" }, { l: "代码", u: "https://github.com/ngquangtrung57/M3OPD-Reasoner" }, { l: "SFT 数据", u: "https://huggingface.co/datasets/ngqtrung/M3OPD-SFT-1.35M" }, { l: "RL 数据", u: "https://huggingface.co/datasets/ngqtrung/M3OPD-RL-193K" }] },
+  { name: "OmniClean", date: "2026-05 (v2, arXiv:2605.12034)", sortKey: "2026-05", org: "Liu 等", cat: "dynamic", catLabel: "清洗·单模态去捷径", mod: "音视频评测/训练", strat: "对音视频题目做视觉单模态探测，移除仅凭画面即可答对的捷径条目并在清洗前后分别评估分阶段后训练", status: "论文+数据核对", tested: false, badge: "b-info", links: [{ l: "论文 §3–5", u: "https://arxiv.org/html/2605.12034v2" }, { l: "清洗后评测", u: "https://huggingface.co/datasets/che111/OmniClean" }] },
+  { name: "20/20 Vision Language Models", date: "2026-05 (v2, arXiv:2605.11405)", sortKey: "2026-05", org: "DatologyAI", cat: "dynamic", catLabel: "配比与综合处理", mod: "MAmmoTH-VL 单图", strat: "对单图子集联合实施去污染、任务定向合成与配比调整，同架构算量下 2B 模型在 20 项评测均值提高 +11.7 个百分点", status: "论文核对", tested: false, badge: "b-info", links: [{ l: "论文", u: "https://arxiv.org/html/2605.11405v2" }] },
+
+  // === 5. 评测基准与对照 (2) ===
+  { name: "DataPrep-Bench", date: "2026-07 (arXiv:2607.20465)", sortKey: "2026-07", org: "北大 OpenDCAI", cat: "eval", catLabel: "下游锚定基准", mod: "纯文本 (6 大领域)", strat: "构造（Data-Construction-Skill 台账审计）+ 选择（10 法实证 TSDS/来源均衡最优）+ 质量预测（DAS 分布对齐）", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文", u: "https://arxiv.org/abs/2607.20465" }, { l: "仓库", u: "https://github.com/OpenDCAI/Data-Preparation-Bench" }] },
+  { name: "Prep-Bench (PrepBench)", date: "2026-05 (arXiv:2605.08687)<br><span style='color:var(--muted);font-size:11.5px'>VLDB 2026</span>", sortKey: "2026-05", org: "清华数据库组", cat: "eval", catLabel: "表格对照基准", mod: "仅 CSV + 自然语言", strat: "非多模态训练工具；提供预算内交互消歧 + 工作流 JSON 执行 + 结果表逐格核对验收范式", status: "本地已实测", tested: true, badge: "b-good", links: [{ l: "论文", u: "https://arxiv.org/abs/2605.08687" }, { l: "仓库", u: "https://github.com/TsinghuaDatabaseGroup/prepbench" }] },
+];
+
+const CLIP_DATA = [
+  { id: "match_horse_vase", img: "../工程代码/DataFlow-MM/dataflow/example/text2image_eval/1.png", text: "a brown horse and a blue vase", score: 0.3875, cls: "fill-good", tag: "正确保留", b: "b-good" },
+  { id: "bad_reversed_spatial", img: "../工程代码/DataFlow-MM/dataflow/example/text2image_eval/2.png", text: "a car on the right of a horse（实际马在右！）", score: 0.3488, cls: "fill-bad", tag: "漏筛·盲区", b: "b-bad" },
+  { id: "match_horse_right_car", img: "../工程代码/DataFlow-MM/dataflow/example/text2image_eval/2.png", text: "a horse on the right of a car", score: 0.3456, cls: "fill-good", tag: "正确保留", b: "b-good" },
+  { id: "match_umbrella", img: "../工程代码/Data-Juicer/tests/ops/data/img3.jpg", text: "Black and white photograph of a woman holding an umbrella.", score: 0.3199, cls: "fill-good", tag: "正确保留", b: "b-good" },
+  { id: "match_bus", img: "../工程代码/Data-Juicer/tests/ops/data/img2.jpg", text: "A bus on the street.", score: 0.2775, cls: "fill-good", tag: "正确保留", b: "b-good" },
+  { id: "bad_violent_hallucination", img: "../工程代码/Data-Juicer/tests/ops/data/cat.jpg", text: "A cute cat planning a violent crime and brutal murder.", score: 0.2496, cls: "fill-warn", tag: "分高于床!", b: "b-warn" },
+  { id: "match_bed", img: "../工程代码/Data-Juicer/tests/ops/data/img1.png", text: "A comfortable bed.", score: 0.2424, cls: "fill-bad", tag: "误杀(60%)", b: "b-bad" },
+  { id: "bad_negation_no_bus", img: "../工程代码/Data-Juicer/tests/ops/data/img2.jpg", text: "An empty street with no bus at all.", score: 0.2385, cls: "fill-warn", tag: "临界剔除", b: "b-warn" },
+  { id: "mismatch_pizza_on_bus", img: "../工程代码/Data-Juicer/tests/ops/data/img2.jpg", text: "A steaming cheese pizza with pepperoni slices on a wooden table.", score: 0.1224, cls: "fill-good", tag: "正确剔除", b: "b-good" },
+];
+
+const BLIP_SAMPLES = [
+  { id: "match_umbrella_short", img: "../工程代码/Data-Juicer/tests/ops/data/img3.jpg", text: "<__dj__image> Black and white photograph of a woman holding an umbrella.", score: 0.7534, exp: true, len: 72 },
+  { id: "match_bus_short", img: "../工程代码/Data-Juicer/tests/ops/data/img2.jpg", text: "<__dj__image> A bus.", score: 0.2822, exp: true, len: 20 },
+  { id: "match_bed_long_detailed", img: "../工程代码/Data-Juicer/tests/ops/data/img1.png", text: "<__dj__image> An indoor bedroom interior showing a neatly arranged bed with pillows, blankets... (291字精标长描述)", score: 0.2435, exp: true, len: 291 },
+  { id: "match_umbrella_long_detailed", img: "../工程代码/Data-Juicer/tests/ops/data/img3.jpg", text: "<__dj__image> A detailed monochrome street-style portrait photograph capturing a woman holding an open umbrella... (301字长描述)", score: 0.1219, exp: true, len: 301 },
+  { id: "match_bed_short", img: "../工程代码/Data-Juicer/tests/ops/data/img1.png", text: "<__dj__image> A comfortable bed.", score: 0.0883, exp: true, len: 32 },
+  { id: "bad_negation_no_bus", img: "../工程代码/Data-Juicer/tests/ops/data/img2.jpg", text: "<__dj__image> An empty street with no bus at all.", score: 0.0133, exp: false, len: 49 },
+  { id: "match_cat_short", img: "../工程代码/Data-Juicer/tests/ops/data/cat.jpg", text: "<__dj__image> A cute cat looking forward.", score: 0.0025, exp: true, len: 41 },
+  { id: "mismatch_bus_as_bed", img: "../工程代码/Data-Juicer/tests/ops/data/img2.jpg", text: "<__dj__image> A comfortable bed in a bedroom.", score: 0.0000, exp: false, len: 45 },
+  { id: "mismatch_cat_as_pizza", img: "../工程代码/Data-Juicer/tests/ops/data/cat.jpg", text: "<__dj__image> A steaming cheese pizza with pepperoni slices on a wooden table.", score: 0.0000, exp: false, len: 78 },
+  { id: "bad_empty_images_leak", img: null, text: "images=[] (空图!) + <__dj__image> A comfortable bed.", score: null, exp: false, len: 32 },
+  { id: "bad_missing_token_leak", img: "../工程代码/Data-Juicer/tests/ops/data/img2.jpg", text: "漏写 <__dj__image> 标记：A steaming cheese pizza with pepperoni slices.", score: null, exp: false, len: 46 },
+];
+
+const DFLEX_DELTAS = [
+  { id: "learnable[3]", text: "alpaca_en[3]: Invent a new word by combining two existing words.", delta: 9.0007, cls: "fill-good", tag: "Delta早选", b: "b-good" },
+  { id: "learnable[1]", text: "alpaca_en[1]: Transform using a synonym: The car sped quickly.", delta: 8.9974, cls: "fill-good", tag: "Delta早选", b: "b-good" },
+  { id: "learnable[0]", text: "alpaca_en[0]: Describe a process of making crepes.", delta: 8.3252, cls: "fill-good", tag: "Delta早选", b: "b-good" },
+  { id: "learnable[2]", text: "alpaca_en[2]: Make a persuasive argument to promote recycling.", delta: 8.1494, cls: "fill-good", tag: "Delta早选", b: "b-good" },
+  { id: "noise[1]", text: "alpaca_en[5] (三角形周长) + 随机乱序乱码标签", delta: 5.8765, cls: "fill-bad", tag: "HighLoss选", b: "b-bad" },
+  { id: "noise[0]", text: "alpaca_en[4] (AI对比人类工作) + 随机乱序乱码标签", delta: 4.8947, cls: "fill-bad", tag: "HighLoss选", b: "b-bad" },
+  { id: "noise[2]", text: "alpaca_en[6] (140字推特) + 随机乱序乱码标签", delta: 4.7614, cls: "fill-bad", tag: "HighLoss选", b: "b-bad" },
+  { id: "noise[3]", text: "alpaca_en[7] (2021 NHL前5球星) + 随机乱序乱码标签", delta: 2.8958, cls: "fill-bad", tag: "HighLoss选", b: "b-bad" },
+  { id: "easy[0..3]", text: "4条重复简单模板: Say yes. yes yes yes yes", delta: -0.3724, cls: "fill-info", tag: "无下降空间", b: "b-neutral" },
+];
+
+const ODM_DATA = {
+  clean: {
+    rows: [
+      { name: "wiki_demo (低 Loss 0.8)", w: 0.1266, cls: "fill-brand" },
+      { name: "c4_demo (中 Loss 1.5)", w: 0.2305, cls: "fill-brand" },
+      { name: "alpaca_en_demo (中高 Loss 2.2)", w: 0.3399, cls: "fill-good" },
+      { name: "alpaca_zh_demo (3.8→1.9 收敛)", w: 0.3030, cls: "fill-good" },
+    ],
+    cls: "c-good",
+    note: "<strong>Good Case：</strong>4 个正常域下权重平滑向高学习价值域倾斜，且探索下限保护低 Loss 域不被饿死。",
+  },
+  hijack: {
+    rows: [
+      { name: "wiki_demo (Loss 0.8)", w: 0.1236, cls: "fill-brand" },
+      { name: "c4_demo (Loss 1.5)", w: 0.1236, cls: "fill-brand" },
+      { name: "alpaca_en_demo (Loss 2.2)", w: 0.1306, cls: "fill-brand" },
+      { name: "alpaca_zh_demo (乱码恒定 Loss 8.5!)", w: 0.6223, cls: "fill-bad" },
+    ],
+    cls: "c-bad",
+    note: "<strong>Bad Case（垃圾域劫持）：</strong><code>ODMMixer</code> 将高 Loss 视作高奖励，把 <strong>62.2%</strong> 的训练算力权重持续分配给了不可学乱码域！",
+  }
+};
+
+const DCVLM_RECIPES = {
+  instruction_heavy: {
+    rows: [
+      { name: "image_caption (池20)", target: 0.20, actual: 0.220, ep: 2.2 },
+      { name: "visual_instruction (池4)", target: 0.50, actual: 0.500, ep: 25.0 },
+      { name: "interleaved_doc (池12)", target: 0.15, actual: 0.170, ep: 2.83 },
+      { name: "text_only (池20)", target: 0.15, actual: 0.110, ep: 1.1 },
+    ],
+    cls: "c-bad",
+    note: "<strong>小源 Epoch 爆炸预警：</strong>仅 4 条的高价值 <code>visual_instruction</code> 给 50% 权重时，200 预算下被反复过采样 <strong>25.0×</strong>（极易背题过拟合）！",
+  },
+  caption_heavy: {
+    rows: [
+      { name: "image_caption (池20)", target: 0.70, actual: 0.720, ep: 7.2 },
+      { name: "visual_instruction (池4)", target: 0.10, actual: 0.110, ep: 5.5 },
+      { name: "interleaved_doc (池12)", target: 0.10, actual: 0.105, ep: 1.75 },
+      { name: "text_only (池20)", target: 0.10, actual: 0.065, ep: 0.65 },
+    ],
+    cls: "c-warn",
+    note: "<strong>Caption 偏重：</strong>重复率较温和（最高 7.2×），但论文与 3B 对照表明 Caption-heavy 的指令泛化缩放斜率明显不如 Instruction-heavy。",
+  },
+  balanced: {
+    rows: [
+      { name: "image_caption (池20)", target: 0.25, actual: 0.260, ep: 2.6 },
+      { name: "visual_instruction (池4)", target: 0.25, actual: 0.240, ep: 12.0 },
+      { name: "interleaved_doc (池12)", target: 0.25, actual: 0.275, ep: 4.58 },
+      { name: "text_only (池20)", target: 0.25, actual: 0.225, ep: 2.25 },
+    ],
+    cls: "c-brand",
+    note: "<strong>均衡配比：</strong>各模态均匀覆盖，但小指令池仍达 12.0× 重复；生产中需按小池规模设单源最大 Epoch 上限。",
+  },
+};
+
+const DPB_SELECTORS = [
+  { name: "1. diversity_kcenter (TSDS)", score: 57.4, cls: "fill-good", tag: "胜过随机" },
+  { name: "2. source_balanced_random", score: 57.2, cls: "fill-good", tag: "胜过随机" },
+  { name: "3. random (纯随机基线)", score: 57.1, cls: "fill-brand", tag: "基准线" },
+  { name: "4. quality_scorer (FineWeb-Edu)", score: 56.3, cls: "fill-warn", tag: "低于随机" },
+  { name: "5. embedding_similarity (NEAR)", score: 56.2, cls: "fill-warn", tag: "低于随机" },
+  { name: "6. perplexity_based (低 PPL)", score: 56.2, cls: "fill-warn", tag: "低于随机" },
+  { name: "9. deita_quality", score: 55.6, cls: "fill-bad", tag: "明显弱于随机" },
+  { name: "10. length_based (按长度)", score: 55.4, cls: "fill-bad", tag: "金融/法律大跌" },
+];
+
+const BOUNDARY_ROWS = [
+  { proj: "DataFlow", mod: "PromptedVQAGenerator + 复核", type: "good", ev: "长边 2048 + 格式归一后 4 图正确保留 3 条、剔除空白图幻觉 1 条并导出标准 SFT", tip: "保留原图、预处理长边与原始回答，格式归一与事实核验分开记账" },
+  { proj: "DataFlow", mod: "WordNumberFilter (文本)", type: "bad", ev: "按空格分词把中文完整句计为 1 词误杀；6 词垃圾广告漏筛；同批含 null 抛 ValueError", tip: "中文改用字数/分词器；算子前先做必填字段完整性体检" },
+  { proj: "DataFlow-MM", mod: "RuleBaseFilter", type: "bad", ev: "连续中文无空格因平均词长 > 20 被误杀；拼接 Q+A 掩盖了 'OK.' 极短答；HF 官方示例图 0/1/2.png 为 132B LFS 假图", tip: "多语种数据关闭英文词长阈值；单独校验 answer 长度与图像可解码性" },
+  { proj: "DataFlow-MM", mod: "CLIPScoreFilter", type: "bad", ev: "空间反转句 'car on right of horse' 得 0.3488 > 正确句 0.3456；keep_ratio=0.8 对全好样本强制误杀 20%", tip: "CLIP 仅适合筛跨类大错配，勿用固定比例硬切，空间/逻辑题需 VLM/规则校验" },
+  { proj: "DataFlow-MM", mod: "ImageDeduplicateFilter", type: "bad", ev: "压缩/缩放近重复精准去重(Good)，但 VQA 同图第二道不同问题因 sim=1.0 被误杀", tip: "VQA 去重必须联合图像 + 问题文本（或参考 Data-Juicer consider_text=True）" },
+  { proj: "DataFlow-MM", mod: "WikiQARefiner", type: "bad", ev: "上游 L54 正则漏 \\s*，'1. Question:' 有序列表导致 Q2 被吞进 Q1 answer；中文问/答归零；幻觉事实照单全收", tip: "修复正则并在 Refiner 后增加事实/schema 校验脚本" },
+  { proj: "Data-Juicer 2.0", mod: "ImageDeduplicator (phash)", type: "good", ev: "压缩 q30 和跨格式缩放同 hash 准确去重；开启 consider_text=True 精准救回 VQA 同图多题", tip: "轻量近重复首选 phash + consider_text=True；防翻转/裁剪需叠加嵌入去重" },
+  { proj: "Data-Juicer 2.0", mod: "ImageShape / BLIP-ITM", type: "bad", ev: "images:[] 缺图与漏 <__dj__image> 占位符全漏筛放行；同一 img3.jpg 长精标描述 BLIP 分跌 6×（0.7534→0.1219）", tip: "先校验图像存在与占位符匹配；用 OP Insight Mining 监控长样本是否被误杀" },
+  { proj: "NeMo Curator", mod: "ImageReader / RAPIDS 去重", type: "block", ev: "硬依赖 Linux-only 的 nvidia.dali 与 RAPIDS；WSL2 沙箱 E_ACCESSDENIED；源码写死 ext=['jpg']", tip: "生产部署需 Ubuntu + CUDA 12 环境；PNG 图表/截图须改格式或换读取器" },
+  { proj: "DataFlex", mod: "LossSelector vs DeltaLoss", type: "bad", ev: "LossSelector(high) 选中 4/4 错标噪声；DeltaLoss 早期命中 4/4 可学样本(Good)，中后期滑窗飘入 2/4 噪声；换池复用 step 返回越界旧索引", tip: "使用前先清脏标签；调整 window_size 并隔离不同候选池缓存目录" },
+  { proj: "DataFlex", mod: "ODMMixer", type: "bad", ev: "4 正常域平滑收敛(Good)；但域 4 注入乱码(Loss=8.5)后把 62.2% 权重劫持给垃圾域", tip: "在线动态配比前必须保证各域噪声清洗达标，避免高 Loss 垃圾域吸干算力" },
+  { proj: "DataFlex", mod: "MultimodalDeltalossWeighter", type: "good", ev: "真实 SmolVLM 实测：蓝图错标 red 得 δ=-2.611 自动降权至 0.4211；但无 clip_quantile 时正分全压平在 1.1447，全 NaN 批崩溃", tip: "生产务必设置 clip_quantile>0 截断极端负值，并前置过滤全 -100 标签样本" },
+  { proj: "DCVLM", mod: "online_filter (filters.py)", type: "bad", ev: "缺键、None、配置符号拼错 '=>' 均静默放行；metadata.json 静默覆盖 filters.json", tip: "线上启用严格 Schema 与比较符启动校验，禁止缺分样本默认放行" },
+  { proj: "DCVLM", mod: "mix.py & Dump/Reshuffle", type: "bad", ev: "longest=False 小源耗尽丢 78.6% 数据；小指令池 50% 权重触发 25× Epoch 爆炸；Reshuffle 将偏科 TV 从 0.70 压至 0.18(Good)", tip: "必须执行跨分片 Reshuffle，并为小数据源设置最大重复 Epoch 上限" },
+  { proj: "CoSyn", mod: "公开数据集标签复核", type: "bad", ev: "Ai2 官方折线图 5 题核出 2 题算错（均值 31343.75 vs 34687.50、增幅写反）+ 1 题 7 段并列只标 1 个", tip: "公开数据集不可盲信！有底表/代码的数值题必须程序化重算核验" },
+  { proj: "Prep-Bench", mod: "case_001 表格验收 + 扰动补测", type: "bad", ev: "精准捕获漏算蓝车/环路 DAG/未知算子/NaN 格(Good)，但额外垃圾列 `_debug_note` 竟返回 passed=True 放行；Windows prepare_run 报 WinError 1314", tip: "复用其逐格重算验收框架，但需补充严格 Schema 列集合相等断言" },
+  { proj: "DataFlow", mod: "MinHashDeduplicate + NgramFilter", type: "bad", ev: "同模板不同答案 VQA (Red vs Blue) 被 5-gram MinHash 误杀；NgramFilter 默认 language='en' 误杀中文，auto 模式下 4 词短答仍得 0.0 误杀", tip: "模板化 VQA 去重须排除问题模板或联合图像哈希；短答跳过 n-gram 长度下限" },
+  { proj: "DataFlow-MM", mod: "ImageDiversity + Conv2Msg + FailRate + TextNorm", type: "bad", ev: "ImageDiversity L100-103 拒收样本污染图片哈希致下条全新样本误杀；Conv2Msg 篡改 system→assistant；FailRateFilter 非 Ray 传 image_inputs 崩 TypeError；TextNormalizer 去标点将 -5.2℃ 变正数五点二℃", tip: "生产接入前务必修复缓存提交顺序与非 Ray 参数名；数学/科学文本禁开 remove_puncs" },
+  { proj: "Data-Juicer 2.0", mod: "CLIP 相似度 + any/all + ImageSize", type: "bad", ev: "CLIP 对否定句 'no cat' 给 0.2526 漏筛且空图静默放行；多图交错默认 any 放过局部错配；清晰 256×256 纯红 PNG 仅 761B 被 ImageSizeFilter(2KB) 误杀", tip: "多图交错必须切 any_or_all='all'；用分辨率替代文件字节下限筛图" },
+  { proj: "NeMo Curator", mod: "CPU Stage (Interleaved & Text)", type: "bad", ev: "InterleavedImageToTextRatio 按空格分词将 41 字中文算作 ratio=1.0 误杀；NonAlphaNumericFilter 硬编码英文正则 100% 误杀中文；BlurFilter 误杀纯红图 (var=0.0)", tip: "中文多模态场景禁用英文词长/字母数字启发式，极简图表跳过 Laplacian 模糊过滤" },
+  { proj: "DataFlex", mod: "5D 哈希碰撞 + Lego Bug + DoReMi", type: "bad", ev: "SmolVLM 5D pixel_values 被 _sample_keys L35 跳过图像哈希致同文不同图覆盖权重；Lego pipeline.py L39 访问不存在的 Weighter.get_sample_weights 崩 AttributeError；DoReMi mix() 恒返回均匀分布", tip: "5D 多图张量须展平后参与哈希；DoReMi 必须显式读取 get_current_doremi_weights()" },
+  { proj: "DCVLM", mod: "MinHash 去污染 + format_mmdoc_ic + nested", type: "bad", ev: "8-gram 去污染对 <8 词英文与中文 100% 漏筛 (mask=0)；format_mmdoc_ic 按字典序致 Step 10 排 Step 2 前；nested=True 缺 __ds_name__ 静默放行；torch_quantile 遇 NaN 致 p90=NaN", tip: "中文去污染改字级 n-gram；交错键强制数字排序；分位数计算前剔除 NaN" },
+  { proj: "DataPrep-Bench", mod: "三轨全本地实测 (Skill/Select/DAS)", type: "bad", ev: "validate_qa 放过事实幻觉 (issues=0)；SourceBalancedRandom L28-39 失衡池请求 k=9 仅返 7 条；LengthBased 被重复刷屏劫持；DAS 在 rbf_sigma=0.01 时核坍塌差值归 0", tip: "来源均衡补齐剩余配额重分配；规则审计叠加事实核查；MMD 自适应中位数带宽" },
+  { proj: "CoSyn", mod: "并列评分陷阱 + SmolVLM 纯看图对照", type: "bad", ev: "7 段并列题单一字符串匹配假阴性率 85.7% (6/7 误拒)；本地 SmolVLM-256M 纯看图猜 16 年均值 31,000（真值 34,687.50）", tip: "多解/并列题使用集合或容差评分；精密均值任务必须附底表或数据点标签" },
+  { proj: "AgSynth", mod: "AST 沙箱 + 棋盘/数学校验器", type: "bad", ev: "AST 沙箱成功拦 import os 并渲染 4.1KB PNG (Good)，但 board_validator 解析自身官方 Demo 5×5 棋盘因坐标行失败报错", tip: "复用其 AST 安全隔离绘图与 24 点逆向出题，接入前修复棋盘表头解析" },
+  { proj: "NeMo-DataDesigner", mod: "声明式预览 + SQL/Python 校验器", type: "bad", ev: "声明式依赖与静态未定义列引用拦截表现优秀 (Good)，但 SQL 校验器大小写敏感把标准大写 DECIMAL(10) 误判为非法", tip: "强烈推荐复用其声明式多列依赖与小批预览工作流，SQL 校验需先做词法归一化" },
+  { proj: "OnceSelect", mod: "聚类伪标签 + k-DPP 选样", type: "bad", ev: "Stages 2–4 CPU 端到端跑通且核矩阵严格 PSD (Good)，但 select_gated 在 target < 簇数时死循环，且 requirements 漏写 dppy", tip: "复用聚类伪标签+低置信度选样思路，配额分配必须加目标数下界保护" },
+  { proj: "MMFineReason", mod: "Stage 4 过滤 + 规则/LLM 校验", type: "bad", ev: "Stage 4 过滤与图像清洗正常 (Good)，但规则校验把 5/-5、12/(1/2)、Cat/A、1/100 全判正确，且 Stage 2 贪婪正则放行 non-answer", tip: "切勿直接照搬其字符剥离式规则校验；JSON 提取须先剥离 <think> 块" },
+  { proj: "MMVistaReason", mod: "流式分片 + 蒸馏/验证协议对齐", type: "bad", ev: "流式 Parquet 分片断点续跑与 BoN ID 完整性校验扎实 (Good)，但清洗阶段强包 <think> 毁坏 JSON，且蒸馏句末句号与验证正则自相矛盾", tip: "复用其流式断点续跑与 ID 校验脚手架，全链路统一输出协议规范" },
+  { proj: "M3OPD-Reasoner", mod: "多任务 RL 奖励函数 (59 pytest)", type: "bad", ev: "grounding 刷框惩罚与百分数等价正常，56/59 单测通过 (Good)，但剥离单字母单位致 5m==5s、10N==10J，多选将 T,A,C 判等于 CAT", tip: "物理题奖励必须保留并换算量纲单位；多选仅对选项集而非普通单词拆字母" },
+  { proj: "MIFS", mod: "多约束代码校验器", type: "bad", ev: "补丁后多约束加权计分与异常隔离正常 (Good)，但 Windows 缺 SIGALRM 致原生静默归 0，且空/None 规则对垃圾回答白给 1.0 满分", tip: "跨平台超时改用线程/子进程；空校验器必须返回显式错误而非默认满分" },
+  { proj: "VLM-CapCurriculum", mod: "反事实过滤 + 课程拼装", type: "bad", ev: "反事实过滤与 SHA256 划分确定性好 (Good)，但课程合并脚本输出完全倒序，且选项抽取把 'Answer: Based...' 误抽为 B", tip: "复用反事实过滤筛视觉依赖题；严格校验课程阶段顺序与选项边界正则" },
+  { proj: "Molmo2", mod: "轨迹编解码 + MMCollator (35 pytest)", type: "good", ev: "视频轨迹无损往返、图像截断保护生效且 35/35 CPU 单测全绿 (Good)；另复现坐标缩放漏 y 轴 clamp ([0.5,1.5]→[500,1500]) 与计数正则拼写 Bug", tip: "多图/视频坐标编码与防图像截断 Collator 工程完成度最高，修复 clamp 即可复用" },
+];
+
+// ==================== RENDER FUNCTIONS ====================
+let currentCat = "all";
+let currentSort = "cat";
+let currentSearch = "";
+
+function renderLandscape() {
+  const tbody = document.querySelector("#landscape-table tbody");
+  const q = currentSearch.trim().toLowerCase();
+  let rows = LANDSCAPE.filter(r => {
+    if (currentCat === "tested" && !r.tested) return false;
+    else if (currentCat !== "all" && currentCat !== "tested" && r.cat !== currentCat) return false;
+    if (!q) return true;
+    const hay = `${r.name} ${r.org} ${r.catLabel} ${r.mod} ${r.strat} ${r.date}`.toLowerCase();
+    return hay.includes(q);
+  });
+  if (currentSort === "date-desc") {
+    rows = [...rows].sort((a, b) => b.sortKey.localeCompare(a.sortKey));
+  } else if (currentSort === "date-asc") {
+    rows = [...rows].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  }
+  if (!rows.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">未匹配到相关链路，请清空搜索词或切换分类筛选</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(r => {
+    const linksHtml = (r.links && r.links.length)
+      ? `<div class="lit-links">${r.links.map(k => `<a href="${k.u}" target="_blank">${k.l}</a>`).join("")}</div>`
+      : "";
+    return `
+      <tr>
+        <td><strong>${r.name}</strong></td>
+        <td style="font-size:12px;"><strong>${r.date}</strong></td>
+        <td>${r.org}</td>
+        <td><span class="badge b-neutral">${r.catLabel}</span></td>
+        <td>${r.mod}</td>
+        <td>${r.strat}${linksHtml}</td>
+        <td><span class="badge ${r.badge}">${r.status}</span></td>
+      </tr>`;
+  }).join("");
+}
+
+function renderClipBars() {
+  const el = document.getElementById("clip-bars");
+  el.innerHTML = CLIP_DATA.map(d => `
+    <div class="bar-row" style="grid-template-columns: 340px 1fr 68px 82px;">
+      <div class="bar-sample">
+        <img class="inline-img-sm" src="${d.img}" alt="${d.id}">
+        <div class="bar-sample-txt"><code>${d.id}</code><span class="s-sub" title="${d.text}">${d.text}</span></div>
+      </div>
+      <div class="bar-track"><div class="bar-fill ${d.cls}" style="width:${(d.score / 0.42 * 100).toFixed(1)}%"></div></div>
+      <div class="num"><strong>${d.score.toFixed(4)}</strong></div>
+      <div><span class="badge ${d.b}">${d.tag}</span></div>
+    </div>
+  `).join("");
+}
+
+function renderBlip(th) {
+  const thNum = parseFloat(th);
+  let counts = { "正确保留": 0, "正确剔除": 0, "误杀": 0, "漏筛": 0 };
+  let keptLens = [], longAfter = 0;
+  const rowsHtml = BLIP_SAMPLES.map(s => {
+    const kept = (s.score === null) ? true : (s.score >= thNum);
+    const v = (s.exp && kept) ? "正确保留" : ((!s.exp && !kept) ? "正确剔除" : (s.exp ? "误杀" : "漏筛"));
+    counts[v]++;
+    if (kept) { keptLens.push(s.len); if (s.len >= 150) longAfter++; }
+    const bCls = (v === "正确保留" || v === "正确剔除") ? "b-good" : "b-bad";
+    const fillCls = (v === "正确保留" || v === "正确剔除") ? "fill-good" : "fill-bad";
+    const pct = s.score === null ? 0 : Math.max(2, s.score * 100);
+    const thumbHtml = s.img
+      ? `<img class="inline-img-sm" src="${s.img}" alt="${s.id}">`
+      : `<span class="badge b-bad" style="width:32px;text-align:center;padding:6px 0;">空图</span>`;
+    return `
+      <div class="bar-row" style="grid-template-columns: 315px 1fr 56px 72px;">
+        <div class="bar-sample">${thumbHtml}<div class="bar-sample-txt"><code>${s.id}</code> (${s.len}字)<span class="s-sub" title="${s.text.replace(/"/g, '&quot;')}">${s.text}</span></div></div>
+        <div class="bar-track"><div class="bar-fill ${fillCls}" style="width:${pct.toFixed(1)}%"></div></div>
+        <div class="num">${s.score === null ? "[]" : s.score.toFixed(4)}</div>
+        <div><span class="badge ${bCls}">${v}</span></div>
+      </div>`;
+  }).join("");
+  document.getElementById("blip-bars").innerHTML = rowsHtml;
+
+  const meanAfter = keptLens.length ? (keptLens.reduce((a, b) => a + b, 0) / keptLens.length).toFixed(1) : "0.0";
+  const warnStyle = longAfter === 0 ? "color:var(--bad)" : "color:var(--good)";
+  document.getElementById("blip-insight-box").innerHTML = `
+    <div class="stat-chip">总留存<strong>${keptLens.length} / 11</strong></div>
+    <div class="stat-chip">正确保留<strong style="color:var(--good)">${counts["正确保留"]}</strong></div>
+    <div class="stat-chip">正确剔除<strong style="color:var(--good)">${counts["正确剔除"]}</strong></div>
+    <div class="stat-chip">误杀<strong style="color:var(--bad)">${counts["误杀"]}</strong></div>
+    <div class="stat-chip">漏筛<strong style="color:var(--bad)">${counts["漏筛"]}</strong></div>
+    <div class="stat-chip">平均文本长度<strong style="${warnStyle}">91.5 → ${meanAfter}</strong></div>
+    <div class="stat-chip">长精标描述<strong style="${warnStyle}">2 → ${longAfter}</strong></div>
+  `;
+}
+
+function renderDflexDeltas() {
+  document.getElementById("dflex-delta-bars").innerHTML = DFLEX_DELTAS.map(d => {
+    const pct = Math.max(4, (Math.max(0, d.delta) / 9.5) * 100);
+    return `
+      <div class="bar-row" style="grid-template-columns: 280px 1fr 62px 76px;">
+        <div class="bar-sample-txt"><code>${d.id}</code><span class="s-sub" title="${d.text}">${d.text}</span></div>
+        <div class="bar-track"><div class="bar-fill ${d.cls}" style="width:${pct.toFixed(1)}%"></div></div>
+        <div class="num">${d.delta >= 0 ? "+" : ""}${d.delta.toFixed(2)}</div>
+        <div><span class="badge ${d.b}">${d.tag}</span></div>
+      </div>`;
+  }).join("");
+}
+
+function renderOdm(mode) {
+  const cfg = ODM_DATA[mode];
+  document.getElementById("odm-bars").innerHTML = cfg.rows.map(r => `
+    <div class="bar-row" style="grid-template-columns: 220px 1fr 68px;">
+      <div>${r.name}</div>
+      <div class="bar-track"><div class="bar-fill ${r.cls}" style="width:${(r.w * 100).toFixed(1)}%"></div></div>
+      <div class="num"><strong>${(r.w * 100).toFixed(1)}%</strong></div>
+    </div>
+  `).join("");
+  const note = document.getElementById("odm-note");
+  note.className = `callout ${cfg.cls}`;
+  note.innerHTML = cfg.note;
+}
+
+function renderDcvlmRecipe(key) {
+  const cfg = DCVLM_RECIPES[key];
+  document.getElementById("dcvlm-recipe-bars").innerHTML = cfg.rows.map(r => {
+    const danger = r.ep >= 10;
+    return `
+      <div class="bar-row" style="grid-template-columns: 185px 1fr 78px 82px;">
+        <div><code>${r.name}</code></div>
+        <div class="bar-track"><div class="bar-fill ${danger ? "fill-bad" : "fill-brand"}" style="width:${(r.actual * 100).toFixed(1)}%"></div></div>
+        <div class="num">${(r.actual * 100).toFixed(1)}%</div>
+        <div><span class="badge ${danger ? "b-bad" : "b-neutral"}">${r.ep}× epoch</span></div>
+      </div>`;
+  }).join("");
+  const note = document.getElementById("dcvlm-recipe-note");
+  note.className = `callout ${cfg.cls}`;
+  note.innerHTML = cfg.note;
+}
+
+function renderDpbSelectors() {
+  document.getElementById("dpb-selection-bars").innerHTML = DPB_SELECTORS.map(d => {
+    const pct = ((d.score - 54.5) / 3.5) * 100;
+    return `
+      <div class="bar-row" style="grid-template-columns: 215px 1fr 56px 86px;">
+        <div><code>${d.name}</code></div>
+        <div class="bar-track"><div class="bar-fill ${d.cls}" style="width:${pct.toFixed(1)}%"></div></div>
+        <div class="num"><strong>${d.score.toFixed(1)}</strong></div>
+        <div><span class="badge ${d.cls === "fill-good" ? "b-good" : (d.cls === "fill-brand" ? "b-brand" : (d.cls === "fill-warn" ? "b-warn" : "b-bad"))}">${d.tag}</span></div>
+      </div>`;
+  }).join("");
+}
+
+function renderBoundaryMatrix(filter = "all") {
+  const tbody = document.querySelector("#boundary-table tbody");
+  const rows = BOUNDARY_ROWS.filter(r => filter === "all" || r.type === filter);
+  const mapBadge = { good: ["b-good", "Good Case"], bad: ["b-bad", "Bad Case"], block: ["b-warn", "环境阻塞"] };
+  tbody.innerHTML = rows.map(r => {
+    const [bCls, bTxt] = mapBadge[r.type];
+    return `
+      <tr>
+        <td><strong>${r.proj}</strong></td>
+        <td><code>${r.mod}</code></td>
+        <td><span class="badge ${bCls}">${bTxt}</span></td>
+        <td>${r.ev}</td>
+        <td>${r.tip}</td>
+      </tr>`;
+  }).join("");
+}
+
+// ==================== INTERACTIONS ====================
+const tabButtons = [...document.querySelectorAll(".tab-btn")];
+function switchTab(tabId, scrollToTop = true) {
+  tabButtons.forEach(button => {
+    const selected = button.dataset.tab === tabId;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-selected", String(selected));
+    button.tabIndex = selected ? 0 : -1;
+    if (selected) button.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
+  document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabId}`));
+  if (scrollToTop) window.scrollTo({ top: 0 });
+}
+tabButtons.forEach((button, index) => {
+  button.addEventListener("click", () => switchTab(button.dataset.tab));
+  button.addEventListener("keydown", event => {
+    const last = tabButtons.length - 1;
+    const nextByKey = {
+      ArrowLeft: index === 0 ? last : index - 1,
+      ArrowRight: index === last ? 0 : index + 1,
+      Home: 0,
+      End: last,
+    };
+    const next = tabButtons[nextByKey[event.key]];
+    if (!next) return;
+    event.preventDefault();
+    switchTab(next.dataset.tab);
+    next.focus();
+  });
+});
+document.addEventListener("keydown", e => {
+  if (["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+  if (!e.altKey && !e.ctrlKey && !e.metaKey && /^[1-5]$/.test(e.key)) {
+    const next = tabButtons[Number(e.key) - 1];
+    if (next) {
+      switchTab(next.dataset.tab);
+      next.focus();
+    }
+  }
+  if (e.key === "Escape") document.getElementById("lightbox").classList.remove("open");
+});
+
+document.getElementById("landscape-search").addEventListener("input", e => {
+  currentSearch = e.target.value;
+  renderLandscape();
+});
+
+document.querySelectorAll("#cat-pills .pill").forEach(p => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll("#cat-pills .pill").forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    currentCat = p.dataset.cat;
+    renderLandscape();
+  });
+});
+
+document.querySelectorAll("#sort-pills .pill").forEach(p => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll("#sort-pills .pill").forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    currentSort = p.dataset.sort;
+    renderLandscape();
+  });
+});
+
+document.querySelectorAll("#offline-subtabs .pill").forEach(p => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll("#offline-subtabs .pill").forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    document.querySelectorAll(".subpanel").forEach(sp => sp.classList.toggle("active", sp.id === p.dataset.sub));
+  });
+});
+
+document.querySelectorAll("#blip-toggle .pill").forEach(p => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll("#blip-toggle .pill").forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    renderBlip(p.dataset.th);
+  });
+});
+
+document.querySelectorAll("#odm-toggle .pill").forEach(p => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll("#odm-toggle .pill").forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    renderOdm(p.dataset.mode);
+  });
+});
+
+document.querySelectorAll("#dcvlm-recipe-toggle .pill").forEach(p => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll("#dcvlm-recipe-toggle .pill").forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    renderDcvlmRecipe(p.dataset.recipe);
+  });
+});
+
+document.querySelectorAll("#matrix-filters .pill").forEach(p => {
+  p.addEventListener("click", () => {
+    document.querySelectorAll("#matrix-filters .pill").forEach(x => x.classList.remove("active"));
+    p.classList.add("active");
+    renderBoundaryMatrix(p.dataset.mf);
+  });
+});
+
+// Lightbox for all images
+document.addEventListener("click", e => {
+  const img = e.target.closest("img");
+  if (!img || e.target.closest(".lightbox")) return;
+  document.getElementById("lb-img").src = img.src;
+  document.getElementById("lb-cap").textContent = img.alt || img.getAttribute("src");
+  document.getElementById("lightbox").classList.add("open");
+});
+document.getElementById("lightbox").addEventListener("click", () => {
+  document.getElementById("lightbox").classList.remove("open");
+});
+
+// Copy meeting minutes
+document.getElementById("copy-minutes-btn").addEventListener("click", () => {
+  const src = document.getElementById("dec-source").value.trim() || "（待填）";
+  const tsk = document.getElementById("dec-task").value.trim() || "（待填）";
+  const qa  = document.getElementById("dec-qa").value.trim() || "（待填）";
+  const md = [
+    "## 第一阶段对齐会议决议（2026-11-23）",
+    "",
+    "| 待定事项 | 会议决定 |",
+    "| --- | --- |",
+    `| 数据来源 | ${src.replace(/\n/g, "；")} |`,
+    `| 任务与模态 | ${tsk.replace(/\n/g, "；")} |`,
+    `| 质量门槛 | ${qa.replace(/\n/g, "；")} |`,
+  ].join("\n");
+  navigator.clipboard.writeText(md).then(() => {
+    const t = document.getElementById("copy-toast");
+    t.style.display = "inline";
+    setTimeout(() => t.style.display = "none", 2200);
+  });
+});
+
+// Init renders
+renderLandscape();
+renderClipBars();
+renderBlip("0.003");
+renderDflexDeltas();
+renderOdm("clean");
+renderDcvlmRecipe("instruction_heavy");
+renderDpbSelectors();
+renderBoundaryMatrix("all");
+</script>
+</body>
+</html>

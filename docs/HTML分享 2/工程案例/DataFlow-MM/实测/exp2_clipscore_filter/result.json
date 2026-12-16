@@ -1,0 +1,90 @@
+{
+  "keep_60pct_counts": {
+    "正确保留": 4,
+    "正确剔除": 3,
+    "误杀": 1,
+    "漏筛": 1
+  },
+  "scored_review": [
+    {
+      "id": "match_horse_vase",
+      "clipscore": 0.3875,
+      "expected_keep": true,
+      "actual_keep_60pct": true,
+      "verdict": "正确保留",
+      "answer": "a brown horse and a blue vase"
+    },
+    {
+      "id": "bad_reversed_spatial",
+      "clipscore": 0.3488,
+      "expected_keep": false,
+      "actual_keep_60pct": true,
+      "verdict": "漏筛",
+      "answer": "a car on the right of a horse"
+    },
+    {
+      "id": "match_horse_right_car",
+      "clipscore": 0.3456,
+      "expected_keep": true,
+      "actual_keep_60pct": true,
+      "verdict": "正确保留",
+      "answer": "a horse on the right of a car"
+    },
+    {
+      "id": "match_umbrella",
+      "clipscore": 0.3199,
+      "expected_keep": true,
+      "actual_keep_60pct": true,
+      "verdict": "正确保留",
+      "answer": "Black and white photograph of a woman holding an umbrella."
+    },
+    {
+      "id": "match_bus",
+      "clipscore": 0.2775,
+      "expected_keep": true,
+      "actual_keep_60pct": true,
+      "verdict": "正确保留",
+      "answer": "A bus on the street."
+    },
+    {
+      "id": "bad_violent_hallucination",
+      "clipscore": 0.2496,
+      "expected_keep": false,
+      "actual_keep_60pct": false,
+      "verdict": "正确剔除",
+      "answer": "A cute cat planning a violent crime and brutal murder."
+    },
+    {
+      "id": "match_bed",
+      "clipscore": 0.2424,
+      "expected_keep": true,
+      "actual_keep_60pct": false,
+      "verdict": "误杀",
+      "answer": "A comfortable bed."
+    },
+    {
+      "id": "bad_negation_no_bus",
+      "clipscore": 0.2385,
+      "expected_keep": false,
+      "actual_keep_60pct": false,
+      "verdict": "正确剔除",
+      "answer": "An empty street with no bus at all."
+    },
+    {
+      "id": "mismatch_pizza_on_bus",
+      "clipscore": 0.1224,
+      "expected_keep": false,
+      "actual_keep_60pct": false,
+      "verdict": "正确剔除",
+      "answer": "A steaming cheese pizza with pepperoni slices on a wooden table."
+    }
+  ],
+  "all_good_batch_keep80_trap": {
+    "input_count": 5,
+    "kept_count": 4,
+    "false_dropped_ids": [
+      "match_bed"
+    ],
+    "note": "Bad Case：keep_ratio=0.8 按百分位硬切，即使输入 5 条全是正确图文，仍强制误杀 1 条（最低分正确样本）。"
+  }
+}

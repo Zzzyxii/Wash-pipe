@@ -1,0 +1,11 @@
+2026-11-23 20:12:43.770 | INFO     | DataFlow:registry.py:__getattr__:358 - Lazyloader ['dataflow/operators/pdf2vqa/'] trying to import VQAFormatter 
+2026-11-23 20:12:44.279 | INFO     | DataFlow:vqa_formatter.py:run:192 - Start converting VQA data to ShareGPT format
+2026-11-23 20:12:44.280 | INFO     | DataFlow:storage.py:read:632 - Reading data from input.jsonl with type dataframe
+2026-11-23 20:12:44.280 | INFO     | DataFlow:storage.py:read:636 - Reading remote dataset from input.jsonl with type dataframe
+2026-11-23 20:12:44.284 | INFO     | DataFlow:vqa_formatter.py:run:203 - Building image path index...
+2026-11-23 20:12:44.285 | INFO     | DataFlow:vqa_formatter.py:run:212 - Indexed 1 images.
+2026-11-23 20:12:44.286 | WARNING  | DataFlow:vqa_formatter.py:_convert_row:167 - File not found in index: missing.png
+2026-11-23 20:12:44.286 | INFO     | DataFlow:vqa_formatter.py:run:233 - Converted 2 samples, skipped 0 invalid rows
+2026-11-23 20:12:44.286 | INFO     | DataFlow:vqa_formatter.py:run:252 - ShareGPT JSON saved to messages.json
+2026-11-23 20:12:44.287 | SUCCESS  | DataFlow:logger.py:success:12 - Writing data to cache\dataflow_cache_step_step1.jsonl with type jsonl
+Official VQAFormatter formatted 2 rows; the missing image path was retained after a warning.

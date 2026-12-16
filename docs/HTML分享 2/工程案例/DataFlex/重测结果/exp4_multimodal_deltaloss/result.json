@@ -1,0 +1,54 @@
+{
+  "model": "SmolVLM-256M-Instruct (CPU)",
+  "samples": [
+    {
+      "id": "mmfinereason_0_geom",
+      "category": "official_mmfinereason_math",
+      "loss_with_image": 2.9014,
+      "loss_no_image": 3.0138,
+      "delta_score_noimg_minus_img": 0.1124,
+      "assigned_weight": 1.1447
+    },
+    {
+      "id": "mmfinereason_1_science",
+      "category": "official_mmfinereason_science",
+      "loss_with_image": 2.2864,
+      "loss_no_image": 2.6359,
+      "delta_score_noimg_minus_img": 0.3495,
+      "assigned_weight": 1.1447
+    },
+    {
+      "id": "visual_color_match",
+      "category": "strong_visual_dependency",
+      "loss_with_image": 8.6832,
+      "loss_no_image": 9.0559,
+      "delta_score_noimg_minus_img": 0.3727,
+      "assigned_weight": 1.1447
+    },
+    {
+      "id": "text_only_irrelevant_img",
+      "category": "visual_independent_control",
+      "loss_with_image": 5.7764,
+      "loss_no_image": 5.9532,
+      "delta_score_noimg_minus_img": 0.1767,
+      "assigned_weight": 1.1447
+    },
+    {
+      "id": "mismatched_label_noise",
+      "category": "bad_wrong_label_vs_image",
+      "loss_with_image": 11.667,
+      "loss_no_image": 9.0559,
+      "delta_score_noimg_minus_img": -2.611,
+      "assigned_weight": 0.4211
+    },
+    {
+      "id": "all_masked_labels",
+      "category": "bad_all_masked_labels",
+      "loss_with_image": null,
+      "loss_no_image": null,
+      "delta_score_noimg_minus_img": null,
+      "assigned_weight": 1.0
+    }
+  ],
+  "all_nan_crash_error": "RuntimeError: quantile() input tensor must be non-empty"
+}

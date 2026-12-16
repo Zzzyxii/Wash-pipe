@@ -1,0 +1,2 @@
+{"vqa_pair": {"question": "![image](red.png) What is the color of the image? Reply with one color word.", "answer": "red"}}
+{"vqa_pair": {"question": "![image](missing.png) What is the color of the image? Reply with one color word.", "answer": "red"}}

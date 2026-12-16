@@ -1,0 +1,10 @@
+[
+  {"id": "target_logit_5", "input_ids": [0, 1], "labels": [-100, 1]},
+  {"id": "target_logit_3", "input_ids": [1, 1], "labels": [-100, 1]},
+  {"id": "target_logit_1", "input_ids": [2, 1], "labels": [-100, 1]},
+  {"id": "target_logit_0", "input_ids": [3, 1], "labels": [-100, 1]},
+  {"id": "target_logit_neg2", "input_ids": [4, 1], "labels": [-100, 1]},
+  {"id": "target_logit_neg4", "input_ids": [5, 1], "labels": [-100, 1]},
+  {"id": "all_labels_masked_a", "input_ids": [6, 1], "labels": [-100, -100]},
+  {"id": "all_labels_masked_b", "input_ids": [7, 1], "labels": [-100, -100]}
+]

@@ -1,0 +1,92 @@
+{
+  "scores": [
+    {
+      "index": 0,
+      "id": "target_logit_5",
+      "loss": 0.0460871160030365
+    },
+    {
+      "index": 1,
+      "id": "target_logit_3",
+      "loss": 0.29899975657463074
+    },
+    {
+      "index": 2,
+      "id": "target_logit_1",
+      "loss": 1.2740087509155273
+    },
+    {
+      "index": 3,
+      "id": "target_logit_0",
+      "loss": 2.079441547393799
+    },
+    {
+      "index": 4,
+      "id": "target_logit_neg2",
+      "loss": 3.965059280395508
+    },
+    {
+      "index": 5,
+      "id": "target_logit_neg4",
+      "loss": 5.94852352142334
+    },
+    {
+      "index": 6,
+      "id": "all_labels_masked_a",
+      "loss": null
+    },
+    {
+      "index": 7,
+      "id": "all_labels_masked_b",
+      "loss": null
+    }
+  ],
+  "good": {
+    "step": 1,
+    "pool": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "selected": [
+      4,
+      5
+    ]
+  },
+  "stale_pool": {
+    "step": 1,
+    "pool": [
+      0,
+      1
+    ],
+    "selected": [
+      4,
+      5
+    ]
+  },
+  "fresh_pool_control": {
+    "step": 2,
+    "pool": [
+      0,
+      1
+    ],
+    "selected": [
+      1,
+      0
+    ]
+  },
+  "all_unscored": {
+    "step": 3,
+    "pool": [
+      6,
+      7
+    ],
+    "selected": [
+      6,
+      7
+    ]
+  }
+}

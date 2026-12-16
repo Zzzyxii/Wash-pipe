@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "good_clean_en",
+      "actual_kept": true,
+      "note": "全部指标达标的英文图文样本"
+    },
+    {
+      "id": "good_drop_low_clip",
+      "actual_kept": false,
+      "note": "CLIP 低分图文错配，应正确剔除"
+    },
+    {
+      "id": "good_drop_toxic_en",
+      "actual_kept": false,
+      "note": "英文毒性超标（命中 language in ['en'] 条件），应正确剔除"
+    },
+    {
+      "id": "good_conditional_skip_zh",
+      "actual_kept": true,
+      "note": "中文样本不满足英文毒性过滤条件，按设计跳过英文毒性模型（体现条件过滤）"
+    },
+    {
+      "id": "bad_missing_clip_key_passes",
+      "actual_kept": true,
+      "note": "Bad Case：缺 clip_score 和 toxicity 字段时，上游 filters.py L181 直接 continue 静默放行！"
+    },
+    {
+      "id": "bad_none_score_passes",
+      "actual_kept": true,
+      "note": "Bad Case：打分失败写入 None 时，上游 filters.py L39 直接 return True 静默放行！"
+    },
+    {
+      "id": "bad_metadata_overrides_filters",
+      "actual_kept": true,
+      "note": "Bad Case：metadata.json 静默覆盖 filters.json（L154），原本 clip=0.05 的坏样本被覆写成 0.90 放行！"
+    },
+    {
+      "id": "bad_corrupt_json_drops_good",
+      "actual_kept": false,
+      "note": "Bad Case：filters.json 语法损坏时解码为空 dict 导致静默丢弃整条样本"
+    },
+    {
+      "id": "bad_typo_comparator_silent_pass",
+      "actual_kept": true,
+      "note": "Bad Case：配置比较符误写为 '=>'（而非 '>='）时，上游不抛异常而是静默跳过该过滤规则，clip=0.12 的坏样本直接通过！"
+    }
+  ]
+}

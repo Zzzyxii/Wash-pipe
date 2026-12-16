@@ -1,0 +1,320 @@
+{
+  "upstream_demo_image_lfs_finding": {
+    "repo": "OpenDCAI/dataflow-demo-image",
+    "files": [
+      "image_filter_images/0.png",
+      "image_filter_images/1.png",
+      "image_filter_images/2.png"
+    ],
+    "actual_bytes": [
+      132,
+      132,
+      131
+    ],
+    "note": "上游 HF 数据集仓库将 132 字节 Git LFS 指针文本作为 PNG 上传，导致 PIL 无法解码（也解释了官方 dataset viewer 报 PIL post-processing error）。"
+  },
+  "exp1_rule_base_filter": {
+    "counts": {
+      "正确保留": 1,
+      "正确剔除": 3,
+      "误杀": 1,
+      "漏筛": 2
+    },
+    "review": [
+      {
+        "id": "good_en_normal",
+        "expected_keep": true,
+        "actual_keep": true,
+        "verdict": "正确保留",
+        "note": "正常英文图文问答与合法图片"
+      },
+      {
+        "id": "good_drop_watermark",
+        "expected_keep": false,
+        "actual_keep": false,
+        "verdict": "正确剔除",
+        "note": "含水印禁用词，应被规则剔除"
+      },
+      {
+        "id": "good_drop_tiny_8x8",
+        "expected_keep": false,
+        "actual_keep": false,
+        "verdict": "正确剔除",
+        "note": "8x8 像素低于默认最小宽高 16x16，应被剔除"
+      },
+      {
+        "id": "good_drop_lfs_corrupt_png",
+        "expected_keep": false,
+        "actual_keep": false,
+        "verdict": "正确剔除",
+        "note": "上游 OpenDCAI/dataflow-demo-image 的 132B LFS 指针假图，无法解码应被剔除"
+      },
+      {
+        "id": "bad_false_drop_zh_no_space",
+        "expected_keep": true,
+        "actual_keep": false,
+        "verdict": "误杀",
+        "note": "Bad Case 误杀探测：连续中文无空格导致 mean_word_length > 20 被误删"
+      },
+      {
+        "id": "bad_leak_mismatched_pizza",
+        "expected_keep": false,
+        "actual_keep": true,
+        "verdict": "漏筛",
+        "note": "Bad Case 漏筛：图是公交车却答披萨，规则算子不看图文语义会放行"
+      },
+      {
+        "id": "bad_leak_short_ok_with_q",
+        "expected_keep": false,
+        "actual_keep": true,
+        "verdict": "漏筛",
+        "note": "Bad Case 漏筛：答案仅 'OK.' 但与问题拼接后均值词长达标，未被拦住"
+      }
+    ]
+  },
+  "exp2_clipscore_filter": {
+    "keep_60pct_counts": {
+      "正确保留": 4,
+      "正确剔除": 3,
+      "误杀": 1,
+      "漏筛": 1
+    },
+    "scored_review": [
+      {
+        "id": "match_horse_vase",
+        "clipscore": 0.3875,
+        "expected_keep": true,
+        "actual_keep_60pct": true,
+        "verdict": "正确保留",
+        "answer": "a brown horse and a blue vase"
+      },
+      {
+        "id": "bad_reversed_spatial",
+        "clipscore": 0.3488,
+        "expected_keep": false,
+        "actual_keep_60pct": true,
+        "verdict": "漏筛",
+        "answer": "a car on the right of a horse"
+      },
+      {
+        "id": "match_horse_right_car",
+        "clipscore": 0.3456,
+        "expected_keep": true,
+        "actual_keep_60pct": true,
+        "verdict": "正确保留",
+        "answer": "a horse on the right of a car"
+      },
+      {
+        "id": "match_umbrella",
+        "clipscore": 0.3199,
+        "expected_keep": true,
+        "actual_keep_60pct": true,
+        "verdict": "正确保留",
+        "answer": "Black and white photograph of a woman holding an umbrella."
+      },
+      {
+        "id": "match_bus",
+        "clipscore": 0.2775,
+        "expected_keep": true,
+        "actual_keep_60pct": true,
+        "verdict": "正确保留",
+        "answer": "A bus on the street."
+      },
+      {
+        "id": "bad_violent_hallucination",
+        "clipscore": 0.2496,
+        "expected_keep": false,
+        "actual_keep_60pct": false,
+        "verdict": "正确剔除",
+        "answer": "A cute cat planning a violent crime and brutal murder."
+      },
+      {
+        "id": "match_bed",
+        "clipscore": 0.2424,
+        "expected_keep": true,
+        "actual_keep_60pct": false,
+        "verdict": "误杀",
+        "answer": "A comfortable bed."
+      },
+      {
+        "id": "bad_negation_no_bus",
+        "clipscore": 0.2385,
+        "expected_keep": false,
+        "actual_keep_60pct": false,
+        "verdict": "正确剔除",
+        "answer": "An empty street with no bus at all."
+      },
+      {
+        "id": "mismatch_pizza_on_bus",
+        "clipscore": 0.1224,
+        "expected_keep": false,
+        "actual_keep_60pct": false,
+        "verdict": "正确剔除",
+        "answer": "A steaming cheese pizza with pepperoni slices on a wooden table."
+      }
+    ],
+    "all_good_batch_keep80_trap": {
+      "input_count": 5,
+      "kept_count": 4,
+      "false_dropped_ids": [
+        "match_bed"
+      ],
+      "note": "Bad Case：keep_ratio=0.8 按百分位硬切，即使输入 5 条全是正确图文，仍强制误杀 1 条（最低分正确样本）。"
+    }
+  },
+  "exp3_image_dedup": {
+    "threshold": 0.9,
+    "counts": {
+      "正确保留": 4,
+      "正确剔除": 2,
+      "误杀": 1,
+      "漏筛": 0
+    },
+    "review": [
+      {
+        "id": "bus_orig",
+        "expected_keep": true,
+        "actual_keep": true,
+        "max_similarity_if_kept": 0.9333,
+        "verdict": "正确保留",
+        "question": "What vehicle is shown?"
+      },
+      {
+        "id": "bus_recompressed_dup",
+        "expected_keep": false,
+        "actual_keep": false,
+        "max_similarity_if_kept": null,
+        "verdict": "正确剔除",
+        "question": "What vehicle is shown?"
+      },
+      {
+        "id": "bus_resized_dup",
+        "expected_keep": false,
+        "actual_keep": false,
+        "max_similarity_if_kept": null,
+        "verdict": "正确剔除",
+        "question": "What vehicle is shown?"
+      },
+      {
+        "id": "vqa_same_img_q1",
+        "expected_keep": true,
+        "actual_keep": true,
+        "max_similarity_if_kept": 1.0,
+        "verdict": "正确保留",
+        "question": "What animal is in the image?"
+      },
+      {
+        "id": "vqa_same_img_q2_diff_question",
+        "expected_keep": true,
+        "actual_keep": false,
+        "max_similarity_if_kept": null,
+        "verdict": "误杀",
+        "question": "What color is the vase?"
+      },
+      {
+        "id": "distinct_horse_car",
+        "expected_keep": true,
+        "actual_keep": true,
+        "max_similarity_if_kept": 0.0,
+        "verdict": "正确保留",
+        "question": "Where is the horse relative to the car?"
+      },
+      {
+        "id": "distinct_cat",
+        "expected_keep": true,
+        "actual_keep": true,
+        "max_similarity_if_kept": 0.0,
+        "verdict": "正确保留",
+        "question": "What animal is pictured?"
+      }
+    ]
+  },
+  "exp4_wiki_qa_refiner": {
+    "review": [
+      {
+        "id": "good_standard_unnumbered_2qa",
+        "expected_valid_qas": 2,
+        "actual_parsed_qas": 2,
+        "parsed": {
+          "context": "Nightmare Alley is a 2021 psychological thriller film directed by Guillermo del Toro.",
+          "qas": [
+            {
+              "question": "Who directed Nightmare Alley?",
+              "answer": "Guillermo del Toro."
+            },
+            {
+              "question": "What genre is the film?",
+              "answer": "Psychological thriller film."
+            }
+          ]
+        },
+        "note": "无序号标准输出（含嵌套星号），应完整提取 context 与 2 组 QA 并清除星号"
+      },
+      {
+        "id": "bad_numbered_list_space_bug",
+        "expected_valid_qas": 2,
+        "actual_parsed_qas": 1,
+        "parsed": {
+          "context": "Nightmare Alley is a 2021 psychological thriller film directed by Guillermo del Toro.",
+          "qas": [
+            {
+              "question": "1. Question: Who directed Nightmare Alley?",
+              "answer": "Guillermo del Toro. 2. Question: What genre is the film? Answer: Psychological thriller film."
+            }
+          ]
+        },
+        "note": "上游真实 Regex Bug：wiki_qa_refiner.py L54 漏写 '\\s*'，导致 '1. Question:' 无法切分，第 2 题整段被吞进第 1 题的 answer！"
+      },
+      {
+        "id": "good_fallback_qa_only",
+        "expected_valid_qas": 1,
+        "actual_parsed_qas": 1,
+        "parsed": {
+          "context": "The image shows a brown horse beside a blue vase.",
+          "qas": [
+            {
+              "question": "What color is the vase?",
+              "answer": "Blue."
+            }
+          ]
+        },
+        "note": "无分隔标题，走 fallback Q:/A: 正则提取"
+      },
+      {
+        "id": "bad_chinese_qa_labels",
+        "expected_valid_qas": 1,
+        "actual_parsed_qas": 0,
+        "parsed": {
+          "context": "这是一张展示公共汽车行驶在城市街景中的照片。 问答对： 1. 问：图片里的主要车辆是什么？ 答：公共汽车。",
+          "qas": []
+        },
+        "note": "Bad Case：中文 '问：/答：' 标签不在上游正则范围内，解析出 qas=[] 静默丢 QA"
+      },
+      {
+        "id": "bad_missing_answer_prefix",
+        "expected_valid_qas": 1,
+        "actual_parsed_qas": 0,
+        "parsed": {
+          "context": "A cat sits indoors.",
+          "qas": []
+        },
+        "note": "Bad Case：模型漏写 'Answer:' 前缀，直接被静默丢弃得到 qas=[]"
+      },
+      {
+        "id": "bad_hallucinated_fact_passes_cleanly",
+        "expected_valid_qas": 0,
+        "actual_parsed_qas": 1,
+        "parsed": {
+          "context": "The Eiffel Tower is located in Tokyo, Japan and was built in 1995.",
+          "qas": [
+            {
+              "question": "Where is the Eiffel Tower located?",
+              "answer": "Tokyo, Japan."
+            }
+          ]
+        },
+        "note": "Bad Case：格式完美但事实严重幻觉，Refiner 不做事实核验照单全收"
+      }
+    ]
+  }
+}

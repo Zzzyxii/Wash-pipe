@@ -1,0 +1,8 @@
+{"id":"red_normal","expected_keep":true,"reason":"红色单色图，答案正确。"}
+{"id":"blue_boundary","expected_keep":true,"reason":"蓝色单色图，答案正确。"}
+{"id":"blue_small","expected_keep":true,"reason":"32×48 的纯蓝色块足以回答颜色问题。"}
+{"id":"blank_pixel","expected_keep":false,"reason":"白色单像素上没有猫。"}
+{"id":"wrong_color","expected_keep":false,"reason":"图片是红色，答案写成蓝色。"}
+{"id":"no_image","expected_keep":false,"reason":"颜色问题缺少对应图片。"}
+{"id":"pair_valid","expected_keep":true,"reason":"第一张红色，第二张蓝色，答案覆盖两张。"}
+{"id":"pair_bad","expected_keep":false,"reason":"第一张红色；第二张只有一个白色像素，关于猫的答案缺少图像依据。"}

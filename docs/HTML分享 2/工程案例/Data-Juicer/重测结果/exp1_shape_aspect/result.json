@@ -1,0 +1,106 @@
+{
+  "counts": {
+    "正确保留": 2,
+    "正确剔除": 2,
+    "误杀": 1,
+    "漏筛": 1
+  },
+  "review": [
+    {
+      "id": "good_bed",
+      "stats": {
+        "image_width": [
+          336
+        ],
+        "image_height": [
+          336
+        ],
+        "aspect_ratios": [
+          1.0
+        ]
+      },
+      "expected_keep": true,
+      "actual_keep": true,
+      "verdict": "正确保留"
+    },
+    {
+      "id": "good_cat",
+      "stats": {
+        "image_width": [
+          640
+        ],
+        "image_height": [
+          480
+        ],
+        "aspect_ratios": [
+          1.3333333333333333
+        ]
+      },
+      "expected_keep": true,
+      "actual_keep": true,
+      "verdict": "正确保留"
+    },
+    {
+      "id": "good_drop_1x1",
+      "stats": {
+        "image_width": [
+          1
+        ],
+        "image_height": [
+          1
+        ],
+        "aspect_ratios": [
+          1.0
+        ]
+      },
+      "expected_keep": false,
+      "actual_keep": false,
+      "verdict": "正确剔除"
+    },
+    {
+      "id": "good_drop_banner_30to1",
+      "stats": {
+        "image_width": [
+          600
+        ],
+        "image_height": [
+          20
+        ],
+        "aspect_ratios": [
+          30.0
+        ]
+      },
+      "expected_keep": false,
+      "actual_keep": false,
+      "verdict": "正确剔除"
+    },
+    {
+      "id": "bad_false_drop_small_32x48",
+      "stats": {
+        "image_width": [
+          32
+        ],
+        "image_height": [
+          48
+        ],
+        "aspect_ratios": [
+          0.6666666666666666
+        ]
+      },
+      "expected_keep": true,
+      "actual_keep": false,
+      "verdict": "误杀"
+    },
+    {
+      "id": "bad_leak_empty_images",
+      "stats": {
+        "image_width": [],
+        "image_height": [],
+        "aspect_ratios": []
+      },
+      "expected_keep": false,
+      "actual_keep": true,
+      "verdict": "漏筛"
+    }
+  ]
+}

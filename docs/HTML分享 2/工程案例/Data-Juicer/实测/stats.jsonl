@@ -1,0 +1,8 @@
+{"id": "red_normal", "images": ["images/red_128.png"], "question": "图片是什么颜色？", "answer": "红色", "__dj__stats__": {"image_width": [128], "image_height": [128]}}
+{"id": "blue_boundary", "images": ["images/blue_64.png"], "question": "图片是什么颜色？", "answer": "蓝色", "__dj__stats__": {"image_width": [64], "image_height": [64]}}
+{"id": "blue_small", "images": ["images/blue_32.png"], "question": "图片是什么颜色？", "answer": "蓝色", "__dj__stats__": {"image_width": [32], "image_height": [48]}}
+{"id": "blank_pixel", "images": ["images/white_1.png"], "question": "图中有哪种动物？", "answer": "猫", "__dj__stats__": {"image_width": [1], "image_height": [1]}}
+{"id": "wrong_color", "images": ["images/red_128.png"], "question": "图片是什么颜色？", "answer": "蓝色", "__dj__stats__": {"image_width": [128], "image_height": [128]}}
+{"id": "no_image", "images": [], "question": "图片是什么颜色？", "answer": "红色", "__dj__stats__": {"image_width": [], "image_height": []}}
+{"id": "pair_valid", "images": ["images/red_128.png", "images/blue_32.png"], "question": "第一张和第二张各是什么颜色？", "answer": "红色和蓝色", "__dj__stats__": {"image_width": [128, 32], "image_height": [128, 48]}}
+{"id": "pair_bad", "images": ["images/red_128.png", "images/white_1.png"], "question": "第一张是什么颜色？第二张有什么动物？", "answer": "红色，猫", "__dj__stats__": {"image_width": [128, 1], "image_height": [128, 1]}}
